@@ -66,7 +66,7 @@ function comparisons(){
  $('pairNotes').textContent='';
  $('pairDetails').hidden=true;
  if(loading&&saved){status.textContent='保存した録音を確認しています…';return;}
- const {groups,pairs}=VowelPairs.summarize(session,saved?past:[],method);
+ const {groups,pairs,stability}=VowelPairs.summarize(session,saved?past:[],method);
  const used=groups.filter(g=>g.count),missing=groups.filter(g=>!g.count).map(g=>g.target);
  const notes=[];
  if(!saved)notes.push('今回の分析だけを比較中です。');
@@ -79,28 +79,36 @@ function comparisons(){
   if(g.current)cell.className='included';
   $('pairCounts').append(cell);
  }
- let practice=missing.slice(0,2);
+ const short=used.filter(g=>g.count<stability.minimum);
+ let practice=[];
  if(!pairs.length){
   status.textContent='比較には2種類以上の母音が必要です。';
-  if(!saved)notes.push('「過去の発音を表示」をオンにすると、保存結果も使えます。');
+ }else if(stability.state==='few'){
+  status.textContent='「'+pairs[0].label+'」を比較できます。練習候補を選ぶにはもう1種類必要です。';
+ }else if(stability.state==='stable'){
+  practice=stability.choice.split('・');
+  status.textContent='練習候補は「'+stability.choice+'」です。';
+  notes.push('録音を1件ずつ外しても、比べた'+pairs.length+'組の中でこの2音の響きが最も近いままでした。交互に練習してみましょう。');
+ }else if(stability.state==='close'){
+  status.textContent='上位の組の差が小さいため、1組に絞れません。';
+ }else if(stability.state==='variable'){
+  status.textContent='録音を1件外すと順位が変わるか、差が小さくなるため、練習候補は保留です。';
+  notes.push('同じ環境でもう一度録音し、結果を比べてみましょう。');
  }else{
-  const closest=pairs.filter(p=>p.distance.toFixed(3)===pairs[0].distance.toFixed(3));
-  if(pairs.length===1){
-   status.textContent='「'+pairs[0].label+'」を比較できます。もう1種類録音すると、どの組が近いか比べられます。';
-  }else if(closest.length>1){
-   status.textContent=closest.length===pairs.length?'どの組も響きの似ている度合いは同じくらいです。':
-    closest.slice(0,2).map(p=>'「'+p.label+'」').join('と')+(closest.length>2?'など':'')+'が同じくらい近く、1組に絞れません。';
-   practice=missing.slice(0,2);
-  }else{
-   practice=pairs[0].label.split('・');
-   status.textContent='比べた'+pairs.length+'組の中では「'+pairs[0].label+'」の響きが最も近くなりました。';
-   notes.push('この2音を交互に録音して、響きの違いを見てみましょう。');
-  }
+  status.textContent='録音が少ないため、練習候補は保留です。';
+ }
+ if(!saved){
+  notes.push('複数の録音で比べるには「過去の発音を表示」をオンにしてください。');
+ }else if(!failed&&stability.state!=='stable'){
+  if(short.length)notes.push('比較に使える録音が必要です。'+short.map(g=>'「'+g.target+'」はあと'+(stability.minimum-g.count)+'件').join('、')+'。');
+  practice=(used.length<3?missing:short.map(g=>g.target)).slice(0,2);
+ }
+ if(pairs.length){
   $('pairDetails').hidden=false;
   // Fixed scale, independent of which other vowels are available.
   for(const p of pairs){
    const row=document.createElement('div'),bar=document.createElement('span'),fill=document.createElement('i');
-   const similarity=Math.exp(-p.distance);
+   const similarity=p.similarity;
    fill.style.width=(100*similarity)+'%';
    bar.append(fill);row.append(p.label,bar,similarity.toFixed(3));plot.append(row);
   }
@@ -110,7 +118,7 @@ function comparisons(){
  $('pairNotes').textContent=notes.join(' ');
  for(const v of practice){
   const button=document.createElement('button');
-  button.type='button';button.textContent='「'+v+'」を練習';
+  button.type='button';button.textContent='「'+v+'」を'+(stability.choice?'練習':'録音対象にする');
   button.onclick=()=>preparePractice(v);actions.append(button);
  }
 }

@@ -1,8 +1,8 @@
 // Change VERSION when publishing a new release.
-const VERSION='hatsuon-v17-similarity';
+const VERSION='hatsuon-v18-pair-stability';
 const PREFIX='hatsuon-'+self.registration.scope+'-';
 const CACHE=PREFIX+VERSION;
-const ASSETS=['./','./index.html','./articulation-animation.js','./recording-audio.js','./recording-store.js','./practice-guide.css?v=15','./practice-guide.js?v=15','./recording-ui.js?v=15','./recording-worklet.js','./analysis-core.js','./analysis-worker.js','./pitch-core.js','./formant-core.js','./vowel-map.css?v=17','./vowel-data.js','./vowel-compare.js','./sequence-core.js','./sequence-ui.js?v=15','./vowel-pairs.js?v=17','./vowel-map.js?v=17','./analysis-ui.js?v=15','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
+const ASSETS=['./','./index.html','./articulation-animation.js','./recording-audio.js','./recording-store.js','./practice-guide.css?v=15','./practice-guide.js?v=15','./recording-ui.js?v=15','./recording-worklet.js','./analysis-core.js','./analysis-worker.js','./pitch-core.js','./formant-core.js','./vowel-map.css?v=18','./vowel-data.js','./vowel-compare.js','./sequence-core.js','./sequence-ui.js?v=15','./vowel-pairs.js?v=18','./vowel-map.js?v=18','./analysis-ui.js?v=15','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(a=>new Request(new URL(a,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
