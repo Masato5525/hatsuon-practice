@@ -115,7 +115,7 @@ $('seqReset').onclick=()=>{
 };
 $('seqConfirm').onclick=()=>{
  update({...data.sequence,confirmed:true});
- if($('analysisPanel').dataset.mode==='simple')$('simpleReport').scrollIntoView({block:'start'});
+ if($('quickResult').hidden&&$('analysisPanel').dataset.mode==='simple')$('simpleReport').scrollIntoView({block:'start'});
 };
 window.SequenceUI={open,cursor,editing:()=>editing,clear(){
  data=null;record=null;changed=null;editing=false;$('sequencePanel').hidden=true;

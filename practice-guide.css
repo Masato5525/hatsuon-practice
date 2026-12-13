@@ -39,3 +39,10 @@
  #capturePanel #cueLetter{font-size:54px}
  #capturePanel #recordWave{height:44px}
 }
+
+.autoOptions,#quickResult{background:#edf8f6;color:#124844;border-radius:14px;padding:12px;margin:12px 0;scroll-margin-top:12px}
+.autoOptions label{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;cursor:pointer}
+.autoOptions input[type=checkbox]{width:21px;height:21px;flex:none;accent-color:#087c78}
+.autoOptions small,#quickStatus{display:block;line-height:1.6}
+#quickResult .tools{margin-top:8px;flex-wrap:wrap}
+#quickResult [hidden],#quickResult[hidden]{display:none}
