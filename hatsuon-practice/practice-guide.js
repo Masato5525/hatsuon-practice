@@ -12,7 +12,7 @@ function cue(target,seconds){
 function sound(stable){
  if(!stable)return '響きを測れませんでした。少し長めに声を出してみましょう。';
  if(stable.end-stable.start<.1-1e-8)return '測れた時間が短く、比較できません。少し長めに伸ばしてみましょう。';
- if(stable.reference||stable.sparseHarmonics)return '響きの測定に幅があるため、近い母音は決められません。';
+ if(stable.reference||stable.sparseHarmonics)return '響きの測定に幅があります。声が高くF1を確かめにくい場合があります。長めに録音しても測れないときは、無理に声の高さを変えず、結果を保留してください。';
  const [f1,f2]=stable.values;
  return root.VowelCompare.compare({f1,f2,flags:[]});
 }
@@ -46,7 +46,9 @@ function paint(target,state,seconds=0,count=0){
 }
 function summary(item,r){
  const sequence=item.target.length>1;
- const intro=$('simpleIntro'),list=$('simpleSounds');
+ const intro=$('simpleIntro'),list=$('simpleSounds'),hint=$('shortHint');
+ const details=[];
+ hint.hidden=true;hint.textContent='';
  list.replaceChildren();
  intro.textContent=sequence?'今回の練習　あ・い・う・え・お':'今回の練習　「'+item.target+'」';
  const parts=sequence?r.sequence?.parts:[{target:item.target,stable:r.formants.stable}];
@@ -54,7 +56,16 @@ function summary(item,r){
  else if(sequence&&!r.sequence.confirmed)list.textContent='下の波形で5音の区間を確認すると、各音の響きを表示します。';
  else for(const p of parts){
   const row=document.createElement('div'),v=document.createElement('b'),description=document.createElement('span');
-  v.textContent=p.target;description.textContent=sound(p.stable);row.append(v,description);list.append(row);
+  const candidate=root.VowelCompare.shortCandidate(p.stable,r);
+  v.textContent=p.target;
+  if(candidate){
+   description.textContent='短い区間の参考候補は「'+candidate.name+'」です。長めに録音して確認してください。';
+   details.push('「'+p.target+'」は'+Math.round((p.stable.end-p.stable.start)*1000)+'ミリ秒の'+candidate.count+'時点で「'+candidate.name+'」が共通の参考候補です。');
+  }else description.textContent=sound(p.stable);row.append(v,description);list.append(row);
+ }
+ if(details.length){
+  hint.textContent=details.join(' ')+' 短い区間のため、通常の候補と練習候補の集計には使いません。';
+  hint.hidden=false;
  }
  const t=r.pitch.voicedDuration;
  $('simpleTime').textContent=t>0?'約 '+t.toFixed(2)+' 秒':'測定できません';

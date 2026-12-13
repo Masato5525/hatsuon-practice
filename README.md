@@ -167,3 +167,7 @@ GitHubへのpush・本番公開はこの作業では行っていない。
 初期探索範囲は60〜600 Hzで変更可能。元WAV・DBは変更せず、結果は一時表示。追加のpitch-core.jsと更新したanalysis-worker.js、analysis-ui.js、index.html、sw.jsをまとめて配布する。SWキャッシュ：hatsuon-v5-pitch-2b-1。フォルマント・母音判定・採点は未実装。
 
 テスト：node test-pitch-core.cjs、node test-pitch-long.cjs、node test-pitch-browser.cjs。Praat比較は前者で生成した合成WAVにnode test-praat-comparison.cjsを実行（PRAAT_PATHでローカルPraatを指定可能）。6種類の合成音の中央値差は最大約0.04 Hz。人の声の精度保証ではない。Chrome／Edgeの基本動作とオフラインを確認、iPhone実機・実声による精度検証・本番公開は未確認。条件と測定結果はDEVELOPMENT.md参照。
+
+## STEP 4F　短い区間の参考候補
+
+安定した区間が80〜100ミリ秒で、各時点が同じ母音候補を示したとき、かんたん分析に参考候補を表示します。長めに録音して確認してください。参考候補は練習候補の集計には使いません。
