@@ -44,6 +44,37 @@ function paint(target,state,seconds=0,count=0){
   item.setAttribute('aria-current',String(i===index&&mode!=='done'&&mode!=='rest'));
  }
 }
+function practice(item,r){
+ const panel=$('nextPractice'),text=$('nextPracticeText'),actions=$('nextPracticeActions');
+ actions.replaceChildren();
+ const sequence=item.target.length>1,parts=sequence?r.sequence?.parts:[{target:item.target,stable:r.formants.stable}];
+ if(sequence&&!r.sequence?.confirmed){panel.hidden=true;return;}
+ panel.hidden=false;
+ const usable=parts||[],short=usable.some(p=>!p.stable||p.stable.end-p.stable.start<.1-1e-8);
+ const uncertain=usable.some(p=>p.stable?.reference||p.stable?.sparseHarmonics);
+ text.textContent=short?'測れる時間が短い音があります。表示された母音を、少し長めに伸ばして録音してみましょう。':
+  uncertain?'測定に幅がある音があります。周囲の音とマイクの距離を確認し、同じ母音をもう一度録音して比べてみましょう。':
+  '教材の口・唇・舌の動きを見てから、同じ母音をもう一度録音し、前回の結果と比べてみましょう。';
+ const letters=[...new Set(usable.map(p=>p.target).filter(v=>'あいうえお'.includes(v)))];
+ for(const letter of letters){
+  const button=document.createElement('button');
+  button.type='button';button.textContent='「'+letter+'」の動きを見る';
+  button.onclick=()=>{
+   document.querySelector('[data-screen="practice"]').click();
+   document.querySelector('[data-ch="'+letter+'"]')?.click();
+   $('lesson').scrollIntoView({block:'start'});
+  };
+  actions.append(button);
+ }
+ const again=document.createElement('button');
+ again.type='button';again.textContent='もう一度録音する';
+ again.onclick=()=>{
+  $('recordVowel').value=item.target;
+  $('recordVowel').dispatchEvent(new Event('change'));
+  $('capturePanel').scrollIntoView({block:'start'});
+ };
+ actions.append(again);
+}
 function summary(item,r){
  const sequence=item.target.length>1;
  const intro=$('simpleIntro'),list=$('simpleSounds'),hint=$('shortHint');
@@ -67,6 +98,7 @@ function summary(item,r){
   hint.textContent=details.join(' ')+' 短い区間のため、通常の候補と練習候補の集計には使いません。';
   hint.hidden=false;
  }
+ practice(item,r);
  const t=r.pitch.voicedDuration;
  $('simpleTime').textContent=t>0?'約 '+t.toFixed(2)+' 秒':'測定できません';
  $('simpleHeight').textContent=pitchText(r.pitch);
