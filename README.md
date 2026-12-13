@@ -37,7 +37,7 @@ F0の周期を元の波形でも照合します。F2の候補が複数ある場�
 
 「分析結果を保存」を押すと、選択区間・設定・各グラフのデータ・分析方式の版が端末に残ります。履歴から同じ録音の「分析」を開き、「この録音の保存結果」で日時と区間を選び「保存結果を表示」で再表示できます。再分析は上書きしません。保存しない結果は再読み込みで消えます。録音の削除時には、確認後に関連する分析結果も削除されます。
 
-配布時は hatsuon-practice/ 内のアプリ資材一式を同じ場所に配置してください。practice-guide.js と practice-guide.css も必要です。キャッシュは hatsuon-v13-visual-guide。IndexedDBは第2版を維持します。旧タブに更新を妨げられた場合は閉じて再度開いてください。データ消去は不要です。
+配布時は hatsuon-practice/ 内のアプリ資材一式を同じ場所に配置してください。practice-guide.js と practice-guide.css も必要です。キャッシュは hatsuon-v14-visual-guide。IndexedDBは第2版を維持します。旧タブに更新を妨げられた場合は閉じて再度開いてください。データ消去は不要です。
 
 テストは node test-formants.cjs で合成WAVを生成してから node test-formant-browser.cjs を実行します。Praat比較はローカルPraatを用意し node test-formant-praat.cjs を実行します。詳細は開発記録の第13節を参照してください。下記の過去の記録にある「一時表示」「フォルマント未実装」は当時の仕様です。
 

@@ -1,9 +1,9 @@
 // Change VERSION when publishing a new release.
-const VERSION='hatsuon-v13-visual-guide';
+const VERSION='hatsuon-v14-visual-guide';
 const PREFIX='hatsuon-'+self.registration.scope+'-';
 const CACHE=PREFIX+VERSION;
-const ASSETS=['./','./index.html','./articulation-animation.js','./recording-audio.js','./recording-store.js','./practice-guide.css','./practice-guide.js','./recording-ui.js','./recording-worklet.js','./analysis-core.js','./analysis-worker.js','./pitch-core.js','./formant-core.js','./vowel-map.css','./vowel-data.js','./vowel-compare.js','./sequence-core.js','./sequence-ui.js','./vowel-map.js','./analysis-ui.js','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+const ASSETS=['./','./index.html','./articulation-animation.js','./recording-audio.js','./recording-store.js','./practice-guide.css?v=14','./practice-guide.js?v=14','./recording-ui.js?v=14','./recording-worklet.js','./analysis-core.js','./analysis-worker.js','./pitch-core.js','./formant-core.js','./vowel-map.css','./vowel-data.js','./vowel-compare.js','./sequence-core.js','./sequence-ui.js?v=14','./vowel-map.js','./analysis-ui.js?v=14','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(a=>new Request(new URL(a,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
  const req=e.request;if(req.method!=='GET')return;
