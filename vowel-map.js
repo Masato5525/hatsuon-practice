@@ -41,7 +41,7 @@ function study(p){
 $('studyToggle').onchange=()=>study(selected);
 function select(p){
  study(p);
- selected=p;
+ selected=p;previousComparison();
  $('mapList').selectedIndex=visible.indexOf(p)+($('mapList').options.length>visible.length?1:0);
  const detail=$('mapDetail');detail.replaceChildren();
  for(const item of visible)item.marker.setAttribute('aria-pressed',String(item===p));
@@ -122,6 +122,25 @@ function comparisons(){
   button.onclick=()=>preparePractice(v);actions.append(button);
  }
 }
+function previousComparison(){
+ const panel=$('previousComparison'),status=$('previousStatus'),values=$('previousValues');
+ values.replaceChildren();
+ const now=session.includes(selected)?selected:current;
+ const old=now&&$('mapPast').checked?past.find(p=>p.target===now.target&&p.version===now.version&&!p.flags.length):null;
+ panel.hidden=!now||!!now.flags.length||!$('mapPast').checked;
+ if(panel.hidden)return;
+ if(!old){status.textContent='「'+now.target+'」の前回の比較可能な録音はありません。';return;}
+ const distance=Math.hypot(Math.log(now.f1/old.f1),Math.log(now.f2/old.f2));
+ status.textContent='「'+now.target+'」の今回と前回を比較しています。前回 '+date(old)+'。';
+ for(const [label,a,b] of [['F1',old.f1,now.f1],['F2',old.f2,now.f2]]){
+  const dt=document.createElement('dt'),dd=document.createElement('dd');
+  dt.textContent=label;dd.textContent=Math.round(a)+' → '+Math.round(b)+' Hz（'+(b>=a?'+':'')+Math.round(b-a)+' Hz）';
+  values.append(dt,dd);
+ }
+ const dt=document.createElement('dt'),dd=document.createElement('dd');
+ dt.textContent='響きの距離';dd.textContent=distance.toFixed(3)+'（0に近いほど似ています）';
+ values.append(dt,dd);
+}
 function draw(){
  comparisons();
  const rows=[...session,...($('mapPast').checked?past:[])].filter(p=>p&&enabled.has(p.target));
@@ -178,7 +197,7 @@ function preparePractice(value){
 };
 function clear(){
  request++;removed.clear();past=[];visible=[];session=[];current=null;selected=null;note='';target='';
- $('mapList').replaceChildren();$('mapPoints').replaceChildren();$('mapDetail').replaceChildren();
+ $('mapList').replaceChildren();$('mapPoints').replaceChildren();$('mapDetail').replaceChildren();$('previousComparison').hidden=true;
 }
 async function show(record,result,index=0){
  clear();const token=request;
