@@ -5,7 +5,7 @@ const {target,vowels,build}=SequenceCore;
 let data,record,index=0,changed,editing=false;
 function prompt(){
  const on=$('recordVowel').value===target;
- $('seqPrompt').hidden=$('seqHint').hidden=!on;
+ $('seqPrompt').hidden=!on;
 }
 $('recordVowel').addEventListener('change',prompt);
 prompt();
@@ -30,7 +30,7 @@ function draw(){
 }
 function render(){
  editing=false;
- const seq=data.sequence;
+ const seq=data.sequence;PracticeGuide.summary(record,data);
  $('seqGuide').textContent=({gaps:'音の切れ目から分割しました。',changes:'響きの変化や休止から分割しました。',equal:'切れ目が不明なため仮に5等分しました。各区間を調整してください。',manual:'手動で調整した区間です。'})[seq.mode]+'「あいうえお」の順と仮定しています。文字は認識結果ではありません。';
  $('seqChoices').replaceChildren();$('seqSummary').replaceChildren();
  seq.parts.forEach((p,i)=>{
@@ -113,7 +113,10 @@ $('seqReset').onclick=()=>{
  if((editing||data.sequence.mode==='manual')&&!confirm('入力や修正を取り消して自動案に戻しますか？'))return;
  update(build(data));
 };
-$('seqConfirm').onclick=()=>update({...data.sequence,confirmed:true});
+$('seqConfirm').onclick=()=>{
+ update({...data.sequence,confirmed:true});
+ if($('analysisPanel').dataset.mode==='simple')$('simpleReport').scrollIntoView({block:'start'});
+};
 window.SequenceUI={open,cursor,editing:()=>editing,clear(){
  data=null;record=null;changed=null;editing=false;$('sequencePanel').hidden=true;
 }};
