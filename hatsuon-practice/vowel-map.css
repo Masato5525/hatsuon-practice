@@ -40,3 +40,23 @@
 #seqEditor input{display:block;width:100%;padding:6px}
 #seqSummary button{display:block;text-align:left;width:100%;font-size:14px;margin-top:6px;white-space:normal}
 #seqSummary button[aria-pressed=true]{border:2px solid #087c78;background:#e1f3f0;color:#124f49}
+
+#pairPanel{border-bottom:1px solid #bad4d5;padding:4px 0 18px;margin-bottom:18px;line-height:1.6}
+#pairStatus{display:block;margin:10px 0;color:#105d58}
+#pairCounts{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#pairCounts span{border-radius:8px;text-align:center;padding:6px 0;background:#eef1f5;font-size:13px}
+#pairCounts .included{background:#d5f3ec;color:#104f49;font-weight:700}
+#pairPanel small{display:block;color:#46576b;margin-top:10px}
+#pairActions{flex-wrap:wrap}
+#pairActions button,#pairDetails summary{min-height:44px;cursor:pointer}
+#pairDetails summary{padding-top:10px}
+#pairPlot>div{display:grid;grid-template-columns:3.4em 1fr 3.2em;align-items:center;gap:8px;min-height:32px;font-size:15px;font-variant-numeric:tabular-nums}
+#pairPlot span,#pairPlot i{display:block;border-radius:6px;background:#e8eef2;height:10px}
+#pairPlot i{background:#16736d}
+#pairHz{white-space:pre-line;font-variant-numeric:tabular-nums}
+
+#pairKey{margin:10px 0;padding:10px;background:#eff8f6;color:#124844;border-radius:10px;font-size:14px;font-weight:700}
+#pairKey div{display:flex;align-items:center;gap:10px;min-height:28px}
+#pairKey span{width:24%;max-width:90px;flex:none}
+#pairKey span::before{content:"";display:block;background:#16736d;border-radius:6px;height:10px}
+#pairKey div+div span::before{width:30%}

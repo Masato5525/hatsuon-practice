@@ -57,7 +57,65 @@ function choose(p){
  const near=visible.filter(q=>Math.hypot((q.x-p.x)*plot.width/360,(q.y-p.y)*plot.height/268)<14);
  select(selected===p&&near.length>1?near[(near.indexOf(p)+1)%near.length]:p);
 }
+let method='',loading=false,failed=false;
+function comparisons(){
+ const saved=$('mapPast').checked;
+ const status=$('pairStatus'),actions=$('pairActions'),plot=$('pairPlot');
+ actions.replaceChildren();plot.replaceChildren();
+ $('pairCounts').replaceChildren();
+ $('pairNotes').textContent='';
+ $('pairDetails').hidden=true;
+ if(loading&&saved){status.textContent='保存した録音を確認しています…';return;}
+ const {groups,pairs}=VowelPairs.summarize(session,saved?past:[],method);
+ const used=groups.filter(g=>g.count),missing=groups.filter(g=>!g.count).map(g=>g.target);
+ const notes=[];
+ if(!saved)notes.push('今回の分析だけを比較中です。');
+ if(saved&&failed)notes.push('履歴を読み込めないため、今回の分析だけを使いました。');
+ if(!used.some(g=>g.current))notes.push(used.length?'今回の測定は使えないため、保存済みの録音だけを比較しています。':'今回の測定は比較に使えません。');
+ if(used.some(g=>g.count===1))notes.push('1件だけの母音は、その録音での目安です。');
+ for(const g of groups){
+  const cell=document.createElement('span');
+  cell.textContent=g.target+' '+g.count+'件';
+  if(g.current)cell.className='included';
+  $('pairCounts').append(cell);
+ }
+ let practice=missing.slice(0,2);
+ if(!pairs.length){
+  status.textContent='比較には2種類以上の母音が必要です。';
+  if(!saved)notes.push('「過去の発音を表示」をオンにすると、保存結果も使えます。');
+ }else{
+  const closest=pairs.filter(p=>p.distance.toFixed(3)===pairs[0].distance.toFixed(3));
+  if(pairs.length===1){
+   status.textContent='「'+pairs[0].label+'」を比較できます。もう1種類録音すると、どの組が近いか比べられます。';
+  }else if(closest.length>1){
+   status.textContent=closest.length===pairs.length?'どの組も響きの似ている度合いは同じくらいです。':
+    closest.slice(0,2).map(p=>'「'+p.label+'」').join('と')+(closest.length>2?'など':'')+'が同じくらい近く、1組に絞れません。';
+   practice=missing.slice(0,2);
+  }else{
+   practice=pairs[0].label.split('・');
+   status.textContent='比べた'+pairs.length+'組の中では「'+pairs[0].label+'」の響きが最も近くなりました。';
+   notes.push('この2音を交互に録音して、響きの違いを見てみましょう。');
+  }
+  $('pairDetails').hidden=false;
+  // Fixed scale, independent of which other vowels are available.
+  for(const p of pairs){
+   const row=document.createElement('div'),bar=document.createElement('span'),fill=document.createElement('i');
+   const similarity=Math.exp(-p.distance);
+   fill.style.width=(100*similarity)+'%';
+   bar.append(fill);row.append(p.label,bar,similarity.toFixed(3));plot.append(row);
+  }
+  $('pairHz').textContent=used.map(g=>g.target+'　'+Math.round(g.f1)+' / '+Math.round(g.f2)+' Hz').join('\n');
+ }
+ if(missing.length)notes.push('比較に使える録音がない母音　'+missing.join('・'));
+ $('pairNotes').textContent=notes.join(' ');
+ for(const v of practice){
+  const button=document.createElement('button');
+  button.type='button';button.textContent='「'+v+'」を練習';
+  button.onclick=()=>preparePractice(v);actions.append(button);
+ }
+}
 function draw(){
+ comparisons();
  const rows=[...session,...($('mapPast').checked?past:[])].filter(p=>p&&enabled.has(p.target));
  visible=rows.filter(p=>!p.flags.length||$('mapRefs').checked);
  const hidden=rows.length-visible.length;
@@ -98,14 +156,15 @@ $('mapList').onchange=()=>select(visible[$('mapList').selectedIndex-($('mapList'
 $('mapPast').onchange=draw;
 $('mapRefs').onchange=()=>{if($('mapRefs').checked&&current?.flags.length)selected=current;draw();};
 $('mapHistory').onclick=()=>$('analysisBack').click();
-$('mapRetry').onclick=()=>{
+$('mapRetry').onclick=()=>preparePractice(retry);
+function preparePractice(value){
  if(RecordingUI.isBusy())return;
  if(!$('previewBox').hidden){
   $('previewBox').scrollIntoView({block:'center'});
   $('recordStatus').textContent='未保存の音声があります。先に保存するか、録音し直すかを選んでください。';
   return;
  }
- $('recordVowel').value=retry;
+ $('recordVowel').value=value;
  $('recordVowel').dispatchEvent(new Event('change'));
  $('recordVowel').scrollIntoView({block:'center'});$('recordVowel').focus({preventScroll:true});
 };
@@ -115,6 +174,7 @@ function clear(){
 }
 async function show(record,result,index=0){
  clear();const token=request;
+ method=result.formants.version;loading=true;failed=false;
  retry=record.target;
  const parts=result.sequence?.parts||[{target:retry,stable:result.formants.stable}];
  target=parts[index].target;
@@ -128,15 +188,15 @@ async function show(record,result,index=0){
   note=past.length?'':'ほかの録音の保存結果はまだありません。';
  }catch{
   if(token!==request)return;
-  note='過去の点を読み込めませんでした。';
+  failed=true;note='過去の点を読み込めませんでした。';
  }
- draw();
+ loading=false;draw();
 }
 function forget(id){
  if(!target)return;
  removed.add(id);
  past=past.filter(p=>p.id!==id);
- if(current||visible.length)draw();
+ draw();
 }
 window.VowelMap={show,clear,forget};
 })();
