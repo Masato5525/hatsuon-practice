@@ -197,5 +197,49 @@ async function scan(blob,r,target,candidates,progress,confirm=false){
  }
  return {tracks,states};
 }
-root.FormantAnalysis={analyze,stable,VERSION};
+function liveFrame(pcm,rate){
+ if(!pcm?.length||rate<12000)return null;
+ const n=pcm.length;
+ let energy=0,peak=0;
+ for(const v of pcm){energy+=v*v;peak=Math.max(peak,Math.abs(v));}
+ if(Math.sqrt(energy/n)<.015||peak>=.99)return null;
+ const minLag=Math.floor(rate/500),maxLag=Math.min(Math.floor(rate/70),n>>1);
+ let best=0,bestLag=0;
+ for(let lag=minLag;lag<=maxLag;lag++){
+  let dot=0,a=0,b=0;
+  for(let i=0;i<n-lag;i++){const x=pcm[i],y=pcm[i+lag];dot+=x*y;a+=x*x;b+=y*y;}
+  const score=dot/Math.sqrt(a*b||1);
+  if(score>best){best=score;bestLag=lag;}
+ }
+ if(best<.65||!bestLag)return null;
+ const f0=rate/bestLag,target=Math.min(rate,10000),length=Math.round(target*.05),step=rate/target;
+ const x=new Float64Array(length),pre=Math.exp(-2*Math.PI*50/target);
+ const radius=Math.ceil(12*step),cut=.5/step,kernels=new Map();
+ function kernel(phase){
+  if(kernels.has(phase))return kernels.get(phase);
+  const weights=new Float64Array(2*radius+1);let sum=0;
+  for(let i=-radius;i<=radius;i++){
+   const t=i-phase/1024;
+   const w=(t===0?2*cut:Math.sin(2*Math.PI*cut*t)/(Math.PI*t))*(.5+.5*Math.cos(Math.PI*i/radius));
+   weights[i+radius]=w;sum+=w;
+  }
+  for(let i=0;i<weights.length;i++)weights[i]/=sum;
+  kernels.set(phase,weights);return weights;
+ }
+ let prev=0;
+ for(let j=-1;j<length;j++){
+  const pos=(n-radius-1)-(length-1-j)*step,i=Math.floor(pos);
+  const weights=kernel(Math.round((pos-i)*1024));
+  if(i-radius<0||i+radius>=n)return null;
+  let y=0;for(let k=0;k<weights.length;k++)y+=weights[k]*pcm[i-radius+k];
+  if(j>=0)x[j]=(y-pre*prev)*Math.exp(-12*((j-length/2)/(length/2))**2);
+  prev=y;
+ }
+ const poles=resonances(x,target,order);
+ const peaks=poles.map(({hz,width},k)=>width>0&&width<[500,850,1100][k]?hz:NaN);
+ const [f1,f2]=peaks;
+ if(!Number.isFinite(f1+f2)||f1<150||f1>1300||f2<500||f2>3500||f2-f1<180||f1<2.5*f0&&f0>=220)return null;
+ return {f1,f2,f0,strength:best};
+}
+root.FormantAnalysis={analyze,stable,liveFrame,VERSION};
 })(globalThis);
