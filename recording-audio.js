@@ -45,7 +45,7 @@ class Capture {
    const rate=this.stream.getAudioTracks()[0].getSettings().sampleRate;
    if(rate&&rate!==this.context.sampleRate){await this.context.close();this.context=new Context({sampleRate:rate});await this.context.resume();if(this.context.sampleRate!==rate)throw Error('録音周波数を維持できません。この端末の録音設定では利用できません。');}
    await this.context.audioWorklet.addModule('./recording-worklet.js');
-   this.node=new AudioWorkletNode(this.context,'pcm-capture');this.analyser=this.context.createAnalyser();this.analyser.fftSize=2048;
+   this.node=new AudioWorkletNode(this.context,'pcm-capture');this.analyser=this.context.createAnalyser();this.analyser.fftSize=4096;
    this.source=this.context.createMediaStreamSource(this.stream);this.source.connect(this.analyser);this.analyser.connect(this.node);this.node.connect(this.context.destination);
    this.chunks=[];this.frames=0;this.node.port.onmessage=({data})=>{if(data.pcm){this.chunks.push(data.pcm);this.frames+=data.pcm.length;}if(data.stopped)this.stopped?.();};
    this.stream.getTracks().forEach(t=>t.onended=onInterrupted);this.context.onstatechange=()=>{if(this.context&&['suspended','interrupted'].includes(this.context.state))onInterrupted();};

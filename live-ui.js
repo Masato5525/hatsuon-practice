@@ -53,7 +53,7 @@ const representative=document.createElementNS(svgNS,'circle');
 representative.dataset.representative='true';representative.setAttribute('r',9);representative.hidden=true;representative.style.display='none';svg.append(representative);
 const current=document.createElementNS(svgNS,'circle');
 current.dataset.current='true';current.setAttribute('r',10);current.hidden=true;svg.append(current);
-let stream=null,context=null,source=null,analyser=null,worker=null,timer=null,pending=false,serial=0,started=false,sentAt=0,lastPoint=null;
+let stream=null,context=null,source=null,analyser=null,worker=null,timer=null,pending=false,serial=0,started=false,sentAt=0,lastPoint=null,sharedSession=null;
 const status=text=>$('liveStatus').textContent=text;
 function dot(point){
  point=stability.update(point,performance.now());drawTrail();$('liveAdvice').textContent=LiveFeedback.describe(point);
@@ -69,6 +69,7 @@ function dot(point){
  status('マイク使用中。F1 '+Math.round(point.f1)+' Hz、F2 '+Math.round(point.f2)+' Hz（参考値）');
 }
 async function stop(message='停止しました。マイクを解放しました。'){
+ if(sharedSession){stopShared(message);return;}
  serial++;started=false;pending=false;
  if(timer){clearInterval(timer);timer=null;}
  worker?.terminate();worker=null;
@@ -82,6 +83,29 @@ async function stop(message='停止しました。マイクを解放しました
  else $('liveFinal').textContent='代表位置を出すには、測定できる声をもう少し続けてください。';
  $('livePanel').classList.remove('is-live');$('liveStart').disabled=false;$('liveStop').disabled=true;
  RecordingUI.setAnalysisBusy(false);status(lastPoint&&message==='停止しました。マイクを解放しました。'?'停止しました。マイクを解放しました。最後に測定した位置を表示しています。':message);
+}
+function startShared(session){
+ if(started||!session?.analyser||!session?.context||!window.Worker)return false;
+ let sharedWorker;try{sharedWorker=new Worker('./live-worker.js?v=23');}catch{status('録音中のリアルタイム表示は利用できません。録音は続けられます。');return false;}
+ sharedSession=session;started=true;const mine=++serial;pending=false;stability.reset();lastPoint=null;
+ current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';
+ representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';$('liveAdvice').textContent=LiveFeedback.describe(null);
+ $('livePanel').classList.add('is-live','is-shared');$('liveStart').disabled=true;$('liveStop').disabled=true;
+ worker=sharedWorker;
+ worker.onmessage=({data})=>{if(mine!==serial)return;pending=false;if(data.error){dot(null);status('分析できませんでした。'+data.error);}else dot(data.point);};
+ worker.onerror=()=>stopShared('リアルタイム表示を停止しました。録音は続いています。');
+ const buffer=new Float32Array(session.analyser.fftSize);
+ timer=setInterval(()=>{if(pending||!started||session.context?.state!=='running')return;session.analyser.getFloatTimeDomainData(buffer);const pcm=buffer.slice();pending=true;worker.postMessage({id:mine,pcm,rate:session.context.sampleRate},[pcm.buffer]);},40);
+ status('録音中。声を出すと現在の位置を表示します。');return true;
+}
+function stopShared(message='録音を停止しました。最後の測定位置を表示しています。'){
+ if(!sharedSession)return;
+ serial++;started=false;pending=false;sharedSession=null;if(timer){clearInterval(timer);timer=null;}worker?.terminate();worker=null;
+ trail.style.display='none';if(lastPoint)current.dataset.held='true';
+ const final=stability.finish();
+ if(final){const [x,y]=coords(final.f1,final.f2);representative.setAttribute('cx',x);representative.setAttribute('cy',y);representative.hidden=false;representative.style.display='';$('liveFinal').textContent='直近10秒の代表位置　F1 '+Math.round(final.f1)+' Hz、F2 '+Math.round(final.f2)+' Hz（'+final.frames+'回の測定、参考値）';}
+ else $('liveFinal').textContent='代表位置を出すには、測定できる声をもう少し続けてください。';
+ $('livePanel').classList.remove('is-live','is-shared');$('liveStart').disabled=false;$('liveStop').disabled=true;status(!lastPoint&&message==='録音を停止しました。最後の測定位置を表示しています。'?'録音を停止しました。発音位置は測定できませんでした。':message);
 }
 async function start(){
  if(started||RecordingUI.isBusy())return;
@@ -111,6 +135,7 @@ async function start(){
  }catch(e){if(mine===serial)await stop(e.name==='NotAllowedError'?'マイクが許可されませんでした。端末の設定を確認してください。':e.message||'マイクを利用できません。');}
 }
 $('liveStart').onclick=start;$('liveStop').onclick=()=>stop();
+window.LiveUI={attach:startShared,detach:stopShared};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&started)stop('画面が非表示になったため停止しました。マイクを解放しました。');});
 window.addEventListener('pagehide',()=>{if(started)stop();});
 })();

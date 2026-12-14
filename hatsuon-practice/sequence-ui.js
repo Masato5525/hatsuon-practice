@@ -56,6 +56,7 @@ function render(){
  $('formantMedian').textContent='選択中　'+$('seqSummary').children[index].textContent;
  draw();
  if(seq.confirmed)VowelMap.show(record,data,index);
+ window.UIAnalysis?.update(record,data);
 }
 function update(seq){
  data.sequence=seq;

@@ -60,7 +60,7 @@ function practice(item,r){
   const button=document.createElement('button');
   button.type='button';button.textContent='「'+letter+'」の動きを見る';
   button.onclick=()=>{
-   document.querySelector('[data-screen="practice"]').click();
+   document.querySelector('[data-screen="learn"]').click();
    document.querySelector('[data-ch="'+letter+'"]')?.click();
    $('lesson').scrollIntoView({block:'start'});
   };
