@@ -53,15 +53,19 @@ const representative=document.createElementNS(svgNS,'circle');
 representative.dataset.representative='true';representative.setAttribute('r',9);representative.hidden=true;representative.style.display='none';svg.append(representative);
 const current=document.createElementNS(svgNS,'circle');
 current.dataset.current='true';current.setAttribute('r',10);current.hidden=true;svg.append(current);
-let stream=null,context=null,source=null,analyser=null,worker=null,timer=null,pending=false,serial=0,started=false,sentAt=0;
+let stream=null,context=null,source=null,analyser=null,worker=null,timer=null,pending=false,serial=0,started=false,sentAt=0,lastPoint=null;
 const status=text=>$('liveStatus').textContent=text;
 function dot(point){
  point=stability.update(point,performance.now());drawTrail();$('liveAdvice').textContent=LiveFeedback.describe(point);
- if(!point){current.hidden=true;current.style.display='none';status('マイク使用中。現在の位置は測定できません。');return;}
+ if(!point){
+  current.dataset.held=lastPoint?'true':'false';
+  status(lastPoint?'マイク使用中。最後に測定した位置を表示しています。':'マイク使用中。位置をまだ測定できません。');
+  return;
+ }
  const [x,y]=coords(point.f1,point.f2);
  if(x<48||x>336||y<38||y>238){dot(null);return;}
  current.setAttribute('cx',x);current.setAttribute('cy',y);
- current.hidden=false;current.style.display='';
+ lastPoint=point;current.hidden=false;current.style.display='';current.dataset.held='false';
  status('マイク使用中。F1 '+Math.round(point.f1)+' Hz、F2 '+Math.round(point.f2)+' Hz（参考値）');
 }
 async function stop(message='停止しました。マイクを解放しました。'){
@@ -72,16 +76,16 @@ async function stop(message='停止しました。マイクを解放しました
  source?.disconnect();source=null;analyser?.disconnect();analyser=null;
  const old=context;context=null;
  if(old)await old.close().catch(()=>{});
- current.hidden=true;current.style.display='none';trail.style.display='none';
+ trail.style.display='none';if(lastPoint)current.dataset.held='true';
  const final=stability.finish();
  if(final){const [x,y]=coords(final.f1,final.f2);representative.setAttribute('cx',x);representative.setAttribute('cy',y);representative.hidden=false;representative.style.display='';$('liveFinal').textContent='直近10秒の代表位置　F1 '+Math.round(final.f1)+' Hz、F2 '+Math.round(final.f2)+' Hz（'+final.frames+'回の測定、参考値）';}
  else $('liveFinal').textContent='代表位置を出すには、測定できる声をもう少し続けてください。';
  $('livePanel').classList.remove('is-live');$('liveStart').disabled=false;$('liveStop').disabled=true;
- RecordingUI.setAnalysisBusy(false);status(message);
+ RecordingUI.setAnalysisBusy(false);status(lastPoint&&message==='停止しました。マイクを解放しました。'?'停止しました。マイクを解放しました。最後に測定した位置を表示しています。':message);
 }
 async function start(){
  if(started||RecordingUI.isBusy())return;
- started=true;const mine=++serial;stability.reset();trail.style.display='none';$('liveAdvice').textContent=LiveFeedback.describe(null);representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';
+ started=true;const mine=++serial;stability.reset();lastPoint=null;current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';$('liveAdvice').textContent=LiveFeedback.describe(null);representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';
  $('livePanel').classList.add('is-live');$('liveStart').disabled=true;$('liveStop').disabled=false;
  RecordingUI.setAnalysisBusy(true);status('マイクの利用許可を確認しています…');
  try{
