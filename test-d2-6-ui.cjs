@@ -1,0 +1,43 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const elements=new Map();
+function element(id){
+ if(!elements.has(id))elements.set(id,{id,textContent:'',hidden:false,disabled:false,
+  append(){},add(){},replaceChildren(){},setAttribute(){}});
+ return elements.get(id);
+}
+let saved;
+const context={
+ document:{createElement:()=>element('created-'+Math.random()),getElementById:element,querySelectorAll:()=>[]},
+ window:{AnalysisUI:{open(){},forget(){}},addEventListener(){}},
+ RecordingStore:{get:async()=>({id:'r',target:'な'}),remove:async()=>{}},
+ PhonemeStore:{forRecording:async()=>[saved],save:async()=>{}},
+ Option:function(text,value){this.text=text;this.value=value},
+ caches:{match:async()=>false},location:{href:'http://127.0.0.1:8765/'},navigator:{userAgent:'Chrome'},URL,
+};
+context.globalThis=context;context.window.D2Evaluation=context.D2Evaluation;
+vm.runInNewContext(fs.readFileSync(__dirname+'/d2-evaluation-browser.js','utf8'),context);
+context.window.D2Evaluation=context.D2Evaluation;
+vm.runInNewContext(fs.readFileSync(__dirname+'/hubert-ui.js','utf8'),context);
+async function check(tokens,status,parts,note){
+ saved={id:'p',recordingId:'r',target:'な',status,tokens,runs:[]};
+ context.window.AnalysisUI.open('r');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(element('hubertParts').textContent,parts);
+ assert(element('hubertNote').textContent.includes(note));
+ assert.equal(element('hubertTokens').textContent,tokens.length?'モデルが出した音素列：'+tokens.join(' '):'モデルが出した音素列：認識不能');
+}
+(async()=>{
+ await check(['n','a'],'recognized','子音 n：一致 ／ 母音 a：一致','発音の正しさは判定できません');
+ await check(['n','a','N'],'recognized','子音 n：一致 ／ 母音 a：一致 ／ 追加 N','発音の正しさは判定できません');
+ await check(['a'],'recognized','子音 n：欠落 ／ 母音 a：一致','発音の正しさは判定できません');
+ await check(['n','n','a'],'recognized','子音 n：対応不確定 ／ 母音 a：一致 ／ 追加候補 n ／ 追加候補 n','対応を決められません');
+ await check([],'unrecognized','子音・母音：認識不能','発音の誤りを示すものではありません');
+ context.PhonemeStore.forRecording=async()=>{throw Error('test failure')};
+ context.window.AnalysisUI.open('r');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert(element('hubertStatus').textContent.includes('録音を開けません：test failure'));
+ console.log('D2-6 saved-result UI flow passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
