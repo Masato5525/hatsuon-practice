@@ -22,7 +22,7 @@ async function audioSamples(blob){
  }
  if(format!==1||bits!==16||!channels||channels>2||!rate||offset==null)throw Error('16-bit PCM WAVに対応します。');
  const frames=Math.floor(length/(channels*2));
- if(!frames||frames/rate>15)throw Error('単音の15秒以内の録音を選んでください。');
+ if(!frames||frames/rate>15)throw Error('音素の確認には15秒以内の録音を選んでください。保存した音声は残ります。');
  const pcm=new Float32Array(frames);
  for(let i=0;i<frames;i++){let sum=0;for(let c=0;c<channels;c++)sum+=v.getInt16(offset+(i*channels+c)*2,true)/32768;pcm[i]=sum/channels;}
  const converted=new Float32Array(Math.round(frames*16000/rate));

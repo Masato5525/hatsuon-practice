@@ -2,12 +2,16 @@
 (function(root){
 'use strict';
 const vowels=[...'あいうえお'];
+const legacySequence='あーいーうーえーおー';
+function sequenceLetters(target){
+ if(target===legacySequence)return vowels;
+ return root.D2Evaluation?.sequenceTargets?.includes(target)?[...target]:null;
+}
 function cue(target,seconds){
- const sequence=target===vowels.join('ー')+'ー';
- const index=sequence?Math.min(4,Math.floor(seconds/2.5)):0;
- const t=seconds-index*2.5,letter=sequence?vowels[index]:target;
- const phase=t<2?'speak':sequence&&index<4?'rest':'done';
- return {index,letter,phase,next:sequence?vowels[index+1]:null,progress:phase==='rest'?(t-2)*2:Math.min(1,t/2)};
+ const letters=sequenceLetters(target),index=letters?Math.min(letters.length-1,Math.floor(seconds/2.5)):0;
+ const t=seconds-index*2.5,letter=letters?letters[index]:target;
+ const phase=t<2?'speak':letters&&index<letters.length-1?'rest':'done';
+ return {index,letter,phase,next:letters?.[index+1]??null,progress:phase==='rest'?(t-2)*2:Math.min(1,t/2)};
 }
 function sound(stable){
  if(!stable)return '響きを測れませんでした。少し長めに声を出してみましょう。';
@@ -22,12 +26,12 @@ function pitchText(p){
  const ratio=values[Math.floor(.9*(values.length-1))]/values[Math.floor(.1*(values.length-1))];
  return ratio<=1.10?'測れた部分では、声の高さの変化は小さめでした。':'測れた部分で声の高さが変化しました。';
 }
-root.PracticeGuide={cue,sound,pitchText};
+root.PracticeGuide={cue,sequenceLetters,sound,pitchText};
 if(!root.document)return;
 const $=id=>document.getElementById(id);
 let last='';
 function paint(target,state,seconds=0,count=0){
- const box=$('voiceCue'),live=state==='recording',seq=target.length>1;
+ const box=$('voiceCue'),live=state==='recording',seq=!!sequenceLetters(target);
  const {letter,index,next,phase,progress}=cue(target,seconds);
  const mode=live?phase:state;
  const key=[target,mode,index,count].join('/');
@@ -37,9 +41,9 @@ function paint(target,state,seconds=0,count=0){
  last=key;
  box.dataset.phase=mode;
  $('cueLetter').textContent=mode==='rest'?'休憩':letter;
- const action=mode==='speak'?'「'+letter+'ー」と伸ばしてください':mode==='rest'?'0.5秒休みましょう':mode==='done'?'録音停止を押してください':mode==='countdown'?'あと '+count+' 秒で「'+letter+'ー」から開始':mode==='permission'?'マイクを準備しています':seq?'「あー」から順番に発音します':'「'+letter+'ー」と伸ばします';
+ const action=mode==='speak'?'「'+letter+'ー」と伸ばしてください':mode==='rest'?'0.5秒休みましょう':mode==='done'?'録音停止を押してください':mode==='countdown'?'あと '+count+' 秒で「'+letter+'ー」から開始':mode==='permission'?'マイクを準備しています':seq?'「'+letter+'ー」から順番に発音します':'「'+letter+'ー」と伸ばします';
  $('cueAction').textContent=action;
- $('cueNext').textContent=live&&next?'次は「'+next+'」です':live?(phase==='done'?'まだ録音中です':'最後まで伸ばしましょう'):seq?'1音2秒ずつ、間は0.5秒休みます':'録音開始後、約2秒が目安です';
+ $('cueNext').textContent=live&&next?'次は「'+next+'」です':live?(phase==='done'?'まだ録音中です':'最後まで伸ばしましょう'):seq?'1音2秒ずつ、間は0.5秒休みます。全体を15秒以内に収めてください。':'録音開始後、約2秒が目安です';
  for(const [i,item] of [...$('seqPrompt').children].entries()){
   item.setAttribute('aria-current',String(i===index&&mode!=='done'&&mode!=='rest'));
  }
@@ -76,14 +80,15 @@ function practice(item,r){
  actions.append(again);
 }
 function summary(item,r){
- const sequence=item.target.length>1;
+ const sequence=item.target===legacySequence,otherSequence=!!sequenceLetters(item.target)&&!sequence;
  const intro=$('simpleIntro'),list=$('simpleSounds'),hint=$('shortHint');
  const details=[];
  hint.hidden=true;hint.textContent='';
  list.replaceChildren();
- intro.textContent=sequence?'今回の練習　あ・い・う・え・お':'今回の練習　「'+item.target+'」';
+ intro.textContent=sequence?'今回の練習　あ・い・う・え・お':otherSequence?'今回の練習　'+sequenceLetters(item.target).join('・'):'今回の練習　「'+item.target+'」';
  const parts=sequence?r.sequence?.parts:[{target:item.target,stable:r.formants.stable}];
- if(!parts)list.textContent='録音が短く5音に分けられません。全体を分析するか、各音を長めに録音してください。';
+ if(otherSequence)list.textContent='この連続発音の文字別音響評価は未対応です。音素の確認では録音全体の音素列を確認できます。';
+ else if(!parts)list.textContent='録音が短く5音に分けられません。全体を分析するか、各音を長めに録音してください。';
  else if(sequence&&!r.sequence.confirmed)list.textContent='下の波形で5音の区間を確認すると、各音の響きを表示します。';
  else for(const p of parts){
   const row=document.createElement('div'),v=document.createElement('b'),description=document.createElement('span');
@@ -98,7 +103,7 @@ function summary(item,r){
   hint.textContent=details.join(' ')+' 短い区間のため、通常の候補と練習候補の集計には使いません。';
   hint.hidden=false;
  }
- practice(item,r);
+ if(otherSequence)$('nextPractice').hidden=true;else practice(item,r);
  const t=r.pitch.voicedDuration;
  $('simpleTime').textContent=t>0?'約 '+t.toFixed(2)+' 秒':'測定できません';
  $('simpleHeight').textContent=pitchText(r.pitch);

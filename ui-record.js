@@ -19,9 +19,9 @@ const fileBox=file.parentElement,fileHelp=fileBox.nextElementSibling;
 const introductions=[...panel.querySelectorAll(':scope > p')].filter(p=>p!==shortIntro).slice(0,2);
 settings.append(...introductions,options,fileLabel,fileBox,fileHelp);panel.querySelector('hr')?.remove();panel.append(settings);
 function update(){
- const value=target.value,item=data.find(row=>row.ch===value),vowel=value==='い';
- $('recordTargetTitle').textContent='「'+value+'」を発音';
- $('recordTip').textContent=vowel?'「いー」と伸ばし、唇を軽く横へ。':item?item.act.split('。')[0]+'。':'あー → いー → うー → えー → おーの順に発音します。';
+ const value=target.value,item=data.find(row=>row.ch===value),vowel=value==='い',sequence=PracticeGuide.sequenceLetters(value);
+ $('recordTargetTitle').textContent=sequence?'連続「'+sequence.join('・')+'」を発音':'「'+value+'」を発音';
+ $('recordTip').textContent=sequence?sequence.map(letter=>letter+'ー').join(' → ')+'の順に、全体を15秒以内で発音します。':vowel?'「いー」と伸ばし、唇を軽く横へ。':item?item.act.split('。')[0]+'。':'発音する文字を確認してください。';
  screen.classList.toggle('recordI',vowel);
  live.hidden=!vowel;$('recordWave').hidden=vowel;
 }

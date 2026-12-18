@@ -33,9 +33,11 @@ function update(item,result){
  current=item;
  $('overviewTarget').textContent='「'+item.target+'」';
  const candidate=$('simpleSounds').querySelector('span');
- $('overviewCandidate').textContent=item.target.length>1?'各音の参考候補は下の一覧で確認できます。':candidate?.textContent||$('simpleSounds').textContent||'判定不能';
+ const newSequence=!!PracticeGuide.sequenceLetters(item.target)&&item.target!==SequenceCore.target;
+ $('overviewCandidate').textContent=newSequence?'文字別の音響評価は未対応です。音素の確認で録音全体の音素列を確認してください。':item.target===SequenceCore.target?'各音の参考候補は下の一覧で確認できます。':candidate?.textContent||$('simpleSounds').textContent||'判定不能';
  $('overviewIssue').textContent=result.clipped?'録音レベルが大きすぎる部分があります。':'判定不能。音声だけでは問題点を特定できません。';
- $('overviewTip').textContent=$('nextPracticeText').textContent||'測定可能な声を録音し、教材の動きも確認してください。';
+ $('overviewTip').textContent=newSequence?'音素の認識結果は発音の正誤を示しません。':$('nextPracticeText').textContent||'測定可能な声を録音し、教材の動きも確認してください。';
+ $('analysisGraphEmpty').textContent=newSequence?'この連続発音の文字別母音マップは未対応です。録音全体の波形と音素列を確認してください。':'5音の区間を確認すると母音マップを表示します。';
  $('analysisGraphEmpty').hidden=!map.hidden;
 }
 window.UIAnalysis={update,clear:()=>{current=null;}};

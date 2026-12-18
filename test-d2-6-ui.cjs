@@ -13,11 +13,19 @@ function element(id){
  return elements.get(id);
 }
 let saved,target='な';
+let workerReply,savedEntries=[];
+class TestWorker{
+ postMessage(message){
+  assert.equal(message.type,'analyze');
+  queueMicrotask(()=>this.onmessage({data:workerReply}));
+ }
+ terminate(){}
+}
 const context={
  document:{createElement:()=>element('created-'+Math.random()),getElementById:element,querySelectorAll:()=>[]},
  window:{AnalysisUI:{open(){},forget(){}},addEventListener(){}},
  RecordingStore:{get:async()=>({id:'r',target}),remove:async()=>{}},
- PhonemeStore:{forRecording:async()=>[saved],save:async()=>{}},
+ PhonemeStore:{forRecording:async()=>[saved],save:async entry=>{savedEntries.push(entry)}},
  Option:function(text,value){this.text=text;this.value=value},
  caches:{match:async()=>false},location:{href:'http://127.0.0.1:8765/'},navigator:{userAgent:'Chrome'},URL,
 };
@@ -25,10 +33,10 @@ context.globalThis=context;context.window.D2Evaluation=context.D2Evaluation;
 vm.runInNewContext(fs.readFileSync(__dirname+'/d2-evaluation-browser.js','utf8'),context);
 context.window.D2Evaluation=context.D2Evaluation;
 vm.runInNewContext(fs.readFileSync(__dirname+'/hubert-ui.js','utf8'),context);
-assert.equal(element('recordVowel').options.length,47);
-assert.equal(element('historyVowel').options.length,48);
+assert.equal(element('recordVowel').options.length,57);
+assert.equal(element('historyVowel').options.length,58);
 assert.deepEqual(element('recordVowel').options.slice(0,46).map(x=>x.value),Array.from(context.D2Evaluation.singleTargets));
-assert.equal(element('recordVowel').options[46].value,'あーいーうーえーおー');
+assert.deepEqual(element('recordVowel').options.slice(46).map(x=>x.value).sort(),Array.from(context.D2Evaluation.sequenceTargets).sort());
 async function check(tokens,status,parts,note){
  saved={id:'p',recordingId:'r',target:'な',status,tokens,runs:[]};
  context.window.AnalysisUI.open('r');
@@ -51,10 +59,24 @@ async function check(tokens,status,parts,note){
  target='ん';saved={id:'p',recordingId:'r',target,status:'recognized',tokens:['N'],runs:[]};
  context.window.AnalysisUI.open('r');await new Promise(resolve=>setImmediate(resolve));
  assert.equal(element('hubertParts').textContent,'音素 N：一致');
- target='あーいーうーえーおー';saved=null;context.window.AnalysisUI.open('r');
+ for(const row of context.D2Evaluation.sequenceTargets){
+  target=row;saved=null;context.window.AnalysisUI.open('r');
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(element('hubertRun').disabled,false,row);
+ }
+ target='かきくけこ';saved=null;context.window.AnalysisUI.open('r');
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(element('hubertRun').disabled,true);
- assert(element('hubertStatus').textContent.includes('単音録音'));
+ context.Worker=context.window.Worker=TestWorker;
+ workerReply={type:'result',result:{status:'recognized',tokens:['k','a','k','i','k','u','k','e','k','o'],runs:[]}};
+ await element('hubertRun').onclick();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(savedEntries.length,1);
+ assert.equal(savedEntries[0].target,'かきくけこ');
+ assert.equal(savedEntries[0].tokens.join(' '),'k a k i k u k e k o');
+ assert.equal(element('hubertParts').textContent,'連続発音の文字別照合は準備中です。上の音素列を確認してください。');
+ workerReply={type:'error',message:'test error'};
+ await element('hubertRun').onclick();await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(savedEntries.length,1);
+ assert(element('hubertStatus').textContent.includes('test error'));
  target='な';
  context.PhonemeStore.forRecording=async()=>{throw Error('test failure')};
  context.window.AnalysisUI.open('r');

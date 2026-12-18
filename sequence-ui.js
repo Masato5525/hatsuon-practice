@@ -4,8 +4,11 @@ const $=id=>document.getElementById(id);
 const {target,vowels,build}=SequenceCore;
 let data,record,index=0,changed,editing=false;
 function prompt(){
- const on=$('recordVowel').value===target;
- $('seqPrompt').hidden=!on;
+ const letters=PracticeGuide.sequenceLetters($('recordVowel').value),box=$('seqPrompt');
+ box.hidden=!letters;
+ if(!letters)return;
+ box.replaceChildren();
+ for(const letter of letters){const item=document.createElement('b');item.textContent=letter+'ー';box.append(item);}
 }
 $('recordVowel').addEventListener('change',prompt);
 prompt();
