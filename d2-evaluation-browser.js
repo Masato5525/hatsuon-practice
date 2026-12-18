@@ -72,23 +72,32 @@ function compare(expected,actual,{maxCells=20000}={}){
 
 
 'use strict';
-// Read-only adapter for the C8 saved-result shape. No app code imports it.
+// Shared expected phonemes for single kana and the supported ordered sequences.
 
 const syllables={
  'あ':['a'],'い':['i'],'う':['u'],'え':['e'],'お':['o'],
  'か':['k','a'],'き':['k','i'],'く':['k','u'],'け':['k','e'],'こ':['k','o'],
- 'た':['t','a'],'な':['n','a'],'に':['n','i'],'ぬ':['n','u'],'ね':['n','e'],'の':['n','o'],
- 'ま':['m','a'],'み':['m','i'],'む':['m','u'],'め':['m','e'],'も':['m','o']
+ 'さ':['s','a'],'し':['sh','i'],'す':['s','u'],'せ':['s','e'],'そ':['s','o'],
+ 'た':['t','a'],'ち':['ch','i'],'つ':['ts','u'],'て':['t','e'],'と':['t','o'],
+ 'な':['n','a'],'に':['n','i'],'ぬ':['n','u'],'ね':['n','e'],'の':['n','o'],
+ 'は':['h','a'],'ひ':['h','i'],'ふ':['f','u'],'へ':['h','e'],'ほ':['h','o'],
+ 'ま':['m','a'],'み':['m','i'],'む':['m','u'],'め':['m','e'],'も':['m','o'],
+ 'や':['y','a'],'ゆ':['y','u'],'よ':['y','o'],
+ 'ら':['r','a'],'り':['r','i'],'る':['r','u'],'れ':['r','e'],'ろ':['r','o'],
+ 'わ':['w','a'],'を':['o'],'ん':['N']
 };
 const sequences={
  'あーいーうーえーおー':'あいうえお',
  'あいうえお':'あいうえお','かきくけこ':'かきくけこ',
- 'なにぬねの':'なにぬねの','まみむめも':'まみむめも'
+ 'さしすせそ':'さしすせそ','たちつてと':'たちつてと',
+ 'なにぬねの':'なにぬねの','はひふへほ':'はひふへほ',
+ 'まみむめも':'まみむめも','やゆよ':'やゆよ',
+ 'らりるれろ':'らりるれろ','わをん':'わをん'
 };
 function expectedFor(target){
  const chars=syllables[target]?[target]:[...(sequences[target]||'')];
  if(!chars.length||chars.some(x=>!syllables[x]))return null;
- return chars.flatMap((character,charIndex)=>syllables[character].map((token,index)=>({token,charIndex,character,role:syllables[character].length===1?'vowel':index?'vowel':'consonant'})));
+ return chars.flatMap((character,charIndex)=>syllables[character].map((token,index)=>({token,charIndex,character,role:character==='ん'?'other':syllables[character].length===1?'vowel':index?'vowel':'consonant'})));
 }
 const base=(status,message,recordingId)=>({status,message,recordingId,pronunciationJudgment:'withheld'});
 function evaluateSaved(record,entry){
