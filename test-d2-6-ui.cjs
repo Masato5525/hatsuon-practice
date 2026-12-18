@@ -50,7 +50,7 @@ async function check(tokens,status,parts,note){
  await check(['n','a','N'],'recognized','子音 n：一致 ／ 母音 a：一致 ／ 追加 N','発音の正しさは判定できません');
  await check(['a'],'recognized','子音 n：欠落 ／ 母音 a：一致','発音の正しさは判定できません');
  await check(['n','n','a'],'recognized','子音 n：対応不確定 ／ 母音 a：一致 ／ 追加候補 n ／ 追加候補 n','対応を決められません');
- await check([],'unrecognized','子音・母音：認識不能','発音の誤りを示すものではありません');
+ await check([],'unrecognized','音素：認識不能','発音の誤りを示すものではありません');
  for(const letter of context.D2Evaluation.singleTargets){
   target=letter;saved=null;context.window.AnalysisUI.open('r');
   await new Promise(resolve=>setImmediate(resolve));
@@ -64,6 +64,31 @@ async function check(tokens,status,parts,note){
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(element('hubertRun').disabled,false,row);
  }
+ async function showRow(row,tokens,status='recognized'){
+  target=row;saved={id:'p',recordingId:'r',target:row,status,tokens,runs:[]};
+  context.window.AnalysisUI.open('r');await new Promise(resolve=>setImmediate(resolve));
+  return element('hubertParts').textContent;
+ }
+ const vowelRows=await showRow('あーいーうーえーおー',['a','i','y','u','u','e','o']);
+ assert(vowelRows.includes('「う」 母音 u：対応不確定'));
+ assert(vowelRows.includes('「え」 母音 e：一致'));
+ assert(vowelRows.includes('「お」 母音 o：一致'));
+ assert(vowelRows.includes('列全体の追加音素：'));
+ assert(vowelRows.includes('母音重複候補'));
+ const kaRows=await showRow('かきくけこ',['k','k','I','k','k','e','k','o']);
+ assert(kaRows.includes('「か」 子音 k：一致 ／ 母音 a：欠落'));
+ assert(kaRows.includes('「き」 子音 k：一致 ／ 母音 i：不一致（モデル出力 I）'));
+ assert(kaRows.includes('「く」 子音 k：一致 ／ 母音 u：欠落'));
+ assert(kaRows.includes('「け」 子音 k：一致 ／ 母音 e：一致'));
+ assert(kaRows.includes('「こ」 子音 k：一致 ／ 母音 o：一致'));
+ assert.equal(await showRow('わをん',['w','a','o','N']),'「わ」 子音 w：一致 ／ 母音 a：一致\n「を」 母音 o：一致\n「ん」 音素 N：一致');
+ assert.equal(await showRow('やゆよ',[],'unrecognized'),'音素：認識不能');
+ for(const row of context.D2Evaluation.sequenceTargets){
+  const exact=Array.from(context.D2Evaluation.expectedFor(row),x=>x.token);
+  const display=await showRow(row,exact);
+  assert.equal(display.split('\n').length,row==='あーいーうーえーおー'?5:[...row].length,row);
+  assert(!display.includes('不一致')&&!display.includes('欠落')&&!display.includes('追加'),row);
+ }
  target='かきくけこ';saved=null;context.window.AnalysisUI.open('r');
  await new Promise(resolve=>setImmediate(resolve));
  context.Worker=context.window.Worker=TestWorker;
@@ -72,7 +97,7 @@ async function check(tokens,status,parts,note){
  assert.equal(savedEntries.length,1);
  assert.equal(savedEntries[0].target,'かきくけこ');
  assert.equal(savedEntries[0].tokens.join(' '),'k a k i k u k e k o');
- assert.equal(element('hubertParts').textContent,'連続発音の文字別照合は準備中です。上の音素列を確認してください。');
+ assert(element('hubertParts').textContent.includes('「こ」 子音 k：一致 ／ 母音 o：一致'));
  workerReply={type:'error',message:'test error'};
  await element('hubertRun').onclick();await new Promise(resolve=>setImmediate(resolve));
  assert.equal(savedEntries.length,1);

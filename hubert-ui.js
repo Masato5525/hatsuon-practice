@@ -23,13 +23,28 @@ function render(entry){
  const evaluation=window.D2Evaluation.evaluateSaved({id:selected.id,target:selected.target},
   {recordingId:selected.id,target:selected.target,status:entry.status,tokens:entry.tokens});
  const labels={match:'一致',substitution:'不一致',missing:'欠落',ambiguous:'対応不確定'};
- if(evaluation.status==='unrecognized')$('hubertParts').textContent='子音・母音：認識不能';
- else if(window.D2Evaluation.sequenceTargets.includes(selected.target))$('hubertParts').textContent='連続発音の文字別照合は準備中です。上の音素列を確認してください。';
+ const describe=x=>{
+  const role=x.role==='consonant'?'子音':x.role==='vowel'?'母音':'音素';
+  const recognized=x.status==='substitution'&&x.actualCandidates.length===1?'（モデル出力 '+tokens[x.actualCandidates[0]]+'）':'';
+  return role+' '+x.token+'：'+labels[x.status]+recognized;
+ };
+ if(evaluation.status==='unrecognized')$('hubertParts').textContent='音素：認識不能';
  else if(evaluation.comparison?.phonemes){
-  const parts=evaluation.comparison.phonemes.map(x=>(x.role==='consonant'?'子音':x.role==='vowel'?'母音':'音素')+' '+x.token+'：'+labels[x.status]);
-  for(const x of evaluation.comparison.extras)parts.push('追加'+(x.status==='extra'?'':'候補')+' '+x.token);
-  $('hubertParts').textContent=parts.join(' ／ ');
- }else $('hubertParts').textContent='子音・母音：照合保留';
+  const {phonemes,extras}=evaluation.comparison;
+  if(window.D2Evaluation.sequenceTargets.includes(selected.target)){
+   const lines=[];
+   for(const index of [...new Set(phonemes.map(x=>x.charIndex))]){
+    const group=phonemes.filter(x=>x.charIndex===index);
+    lines.push('「'+group[0].character+'」 '+group.map(describe).join(' ／ '));
+   }
+   if(extras.length)lines.push('列全体の追加音素：'+extras.map(x=>(x.status==='extra'?'追加':'追加候補')+' '+x.token+'（出力位置 '+(x.actualIndex+1)+'）'+(x.duplicateVowelCandidate?'・母音重複候補':'')).join(' ／ '));
+   $('hubertParts').textContent=lines.join('\n');
+  }else{
+   const parts=phonemes.map(describe);
+   for(const x of extras)parts.push('追加'+(x.status==='extra'?'':'候補')+' '+x.token);
+   $('hubertParts').textContent=parts.join(' ／ ');
+  }
+ }else $('hubertParts').textContent='音素：照合保留';
  $('hubertNote').textContent=evaluation.message||'照合を保留しました。発音の正しさは判定できません。';
  const container=$('hubertCandidates');container.replaceChildren();
  for(const [i,row] of (entry.runs||[]).entries()){
