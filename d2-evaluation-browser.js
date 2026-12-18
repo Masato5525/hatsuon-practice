@@ -129,6 +129,6 @@ async function loadEvaluation(recordingId,{getRecording,listPhonemeResults}){
  const selected=rows.filter(x=>x?.recordingId===recordingId).sort((a,b)=>String(b.savedAt??'').localeCompare(String(a.savedAt??'')))[0];
  return evaluateSaved(record,selected);
 }
-globalThis.D2Evaluation={expectedFor,evaluateSaved,loadEvaluation,compare};
+globalThis.D2Evaluation={singleTargets:Object.keys(syllables),expectedFor,evaluateSaved,loadEvaluation,compare};
 
 })();

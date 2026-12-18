@@ -1,19 +1,20 @@
 (function(){
 'use strict';
-const targets={'あ':['a'],'か':['k','a'],'た':['t','a'],'な':['n','a'],'ま':['m','a']};
+const targets=new Set(window.D2Evaluation.singleTargets);
 const card=document.createElement('section');card.className='hubertCard panel';card.id='hubertCard';
-card.innerHTML='<h3>音素の確認</h3><p>録音後、必要なときだけ端末内でモデルを動かします。初回は約63 MBを取得します。</p><div class="tools"><button type="button" id="hubertRun">音素を確認</button><button type="button" id="hubertCancel" hidden>中止</button></div><p id="hubertStatus" role="status" aria-live="polite"></p><div id="hubertOutput" hidden><p id="hubertTokens"></p><p id="hubertParts"></p><p id="hubertNote"></p><details><summary>音素ごとの上位候補</summary><div id="hubertCandidates"></div><p>PADは音素がないフレームを表します。数値はモデル内部の出力で、発音の正解率や聞き取り確率ではありません。</p></details></div><p id="hubertCache"></p>';
+card.innerHTML='<h3>音素の確認</h3><p>録音後、必要なときだけ端末内でモデルを動かします。初回は約63 MBを取得します。文字ごとの認識精度は未検証です。照合結果は発音の正誤を示しません。</p><div class="tools"><button type="button" id="hubertRun">音素を確認</button><button type="button" id="hubertCancel" hidden>中止</button></div><p id="hubertStatus" role="status" aria-live="polite"></p><div id="hubertOutput" hidden><p id="hubertTokens"></p><p id="hubertParts"></p><p id="hubertNote"></p><details><summary>音素ごとの上位候補</summary><div id="hubertCandidates"></div><p>PADは音素がないフレームを表します。数値はモデル内部の出力で、発音の正解率や聞き取り確率ではありません。</p></details></div><p id="hubertCache"></p>';
 document.getElementById('analysisPanel').append(card);
 const attribution=document.createElement('p');attribution.className='muted';
 attribution.innerHTML='モデル：<a href="https://huggingface.co/air-air/japanese-hubert-base-phoneme-ctc-v4-ONNX" target="_blank" rel="noopener">Japanese HuBERT v4 ONNX</a>。<a href="./licenses/MODEL-APACHE-2.0.txt">モデルのライセンス</a>。リンクを開かなくても分析音声は送信されません。';
 card.append(attribution);
 const $=id=>document.getElementById(id),run=$('hubertRun'),stop=$('hubertCancel');
 let selected=null,worker=null,serial=0;
-for(const letter of ['か','た','な','ま']){
- const option=new Option(letter,letter),record=$('recordVowel');record.add(option);
- const history=$('historyVowel');if(history)history.add(new Option(letter,letter));
+const record=$('recordVowel'),history=$('historyVowel');
+for(const letter of targets){
+ if(![...record.options].some(option=>option.value===letter))record.add(new Option(letter,letter),record.querySelector('option[value="あーいーうーえーおー"]'));
+ if(history&&![...history.options].some(option=>option.value===letter))history.add(new Option(letter,letter),history.querySelector('option[value="あーいーうーえーおー"]'));
 }
-function cancel(){serial++;worker?.terminate();worker=null;stop.hidden=true;run.disabled=!selected||!(selected.target in targets);}
+function cancel(){serial++;worker?.terminate();worker=null;stop.hidden=true;run.disabled=!selected||!targets.has(selected.target);}
 function render(entry){
  $('hubertOutput').hidden=false;
  const tokens=entry.tokens||[];
@@ -23,7 +24,7 @@ function render(entry){
  const labels={match:'一致',substitution:'不一致',missing:'欠落',ambiguous:'対応不確定'};
  if(evaluation.status==='unrecognized')$('hubertParts').textContent='子音・母音：認識不能';
  else if(evaluation.comparison?.phonemes){
-  const parts=evaluation.comparison.phonemes.map(x=>(x.role==='consonant'?'子音':'母音')+' '+x.token+'：'+labels[x.status]);
+  const parts=evaluation.comparison.phonemes.map(x=>(x.role==='consonant'?'子音':x.role==='vowel'?'母音':'音素')+' '+x.token+'：'+labels[x.status]);
   for(const x of evaluation.comparison.extras)parts.push('追加'+(x.status==='extra'?'':'候補')+' '+x.token);
   $('hubertParts').textContent=parts.join(' ／ ');
  }else $('hubertParts').textContent='子音・母音：照合保留';
@@ -48,7 +49,7 @@ async function select(id){
  try{const record=await RecordingStore.get(id);if(mine!==serial)return;
   if(!record){$('hubertStatus').textContent='録音が見つかりません。';return;}
   selected={id,target:record.target};
-  if(!(record.target in targets)){$('hubertStatus').textContent='初期検証では「あ・か・た・な・ま」の単音録音だけに対応します。';return;}
+  if(!targets.has(record.target)){$('hubertStatus').textContent='音素の確認は基本46文字の単音録音に対応します。';return;}
   $('hubertStatus').textContent='「'+record.target+'」の保存音声を確認できます。';run.disabled=false;
   const [saved]=await PhonemeStore.forRecording(id);if(mine!==serial)return;
   if(saved){render(saved);$('hubertStatus').textContent='保存済みの音素結果を表示しています。再分析もできます。';}
