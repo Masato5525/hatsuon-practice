@@ -19,4 +19,3 @@ const sw=fs.readFileSync(path.join(app,'sw.js'),'utf8');
 assert(sw.includes("'./d2-evaluation-browser.js?v=d2-5-1'"));
 assert(sw.includes("'./hubert-ui.js?v=d2-5-1'"));
 console.log('D2-5 browser module and PWA asset references passed');
-
