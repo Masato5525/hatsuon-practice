@@ -18,13 +18,16 @@ function render(entry){
  $('hubertOutput').hidden=false;
  const tokens=entry.tokens||[];
  $('hubertTokens').textContent=tokens.length?'モデルが出した音素列：'+tokens.join(' '):'モデルが出した音素列：認識不能';
- const vowels=['a','i','u','e','o','I','U'];
- const vowel=tokens.find(t=>vowels.includes(t));
- const consonant=tokens[0]&&!vowels.includes(tokens[0])&&!['PAD','sil','pau','cl'].includes(tokens[0])?tokens[0]:null;
- $('hubertParts').textContent='子音：'+(selected.target==='あ'?'対象なし':consonant||'認識なし')+' ／ 母音：'+(vowel||'認識なし');
- $('hubertNote').textContent=!tokens.length?'認識不能です。発音が誤っているという意味ではありません。':
-  tokens.join(' ')===targets[selected.target].join(' ')?'練習文字と同じ音素列が出ました。発音の正しさは判定できません。':
-  'モデルの出力が練習文字の音素列と異なります。発音の誤りとは限りません。';
+ const evaluation=window.D2Evaluation.evaluateSaved({id:selected.id,target:selected.target},
+  {recordingId:selected.id,target:selected.target,status:entry.status,tokens:entry.tokens});
+ const labels={match:'一致',substitution:'不一致',missing:'欠落',ambiguous:'対応不確定'};
+ if(evaluation.status==='unrecognized')$('hubertParts').textContent='子音・母音：認識不能';
+ else if(evaluation.comparison?.phonemes){
+  const parts=evaluation.comparison.phonemes.map(x=>(x.role==='consonant'?'子音':'母音')+' '+x.token+'：'+labels[x.status]);
+  for(const x of evaluation.comparison.extras)parts.push('追加'+(x.status==='extra'?'':'候補')+' '+x.token);
+  $('hubertParts').textContent=parts.join(' ／ ');
+ }else $('hubertParts').textContent='子音・母音：照合保留';
+ $('hubertNote').textContent=evaluation.message||'照合を保留しました。発音の正しさは判定できません。';
  const container=$('hubertCandidates');container.replaceChildren();
  for(const [i,row] of (entry.runs||[]).entries()){
   const p=document.createElement('p');p.textContent=`${i+1}. ${row.token}：`+row.candidates.map(x=>`${x.token} ${x.meanLogit.toFixed(2)}`).join(' ／ ');container.append(p);
