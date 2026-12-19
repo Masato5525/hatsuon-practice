@@ -40,6 +40,16 @@ async function save(entry){
   store.add({...entry,id,savedAt:new Date().toISOString()});done(id);
  });
 }
+async function saveIfAbsent(entry){
+ if(!await root.RecordingStore.get(entry.recordingId))throw Error('録音が削除されたため音素結果を保存できません。');
+ return use('readwrite',(store,done)=>{
+  store.index('recordingId').getKey(entry.recordingId).onsuccess=event=>{
+   if(event.target.result!==undefined){done(event.target.result);return;}
+   const id=crypto.randomUUID();
+   store.add({...entry,id,savedAt:new Date().toISOString()});done(id);
+  };
+ });
+}
 function removeForRecording(id){
  return use('readwrite',store=>{
   store.index('recordingId').openKeyCursor(id).onsuccess=event=>{
@@ -48,5 +58,5 @@ function removeForRecording(id){
   };
  });
 }
-root.PhonemeStore={forRecording,save,removeForRecording};
+root.PhonemeStore={forRecording,save,saveIfAbsent,removeForRecording};
 })(globalThis);

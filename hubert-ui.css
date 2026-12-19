@@ -16,3 +16,18 @@
 .hubertCard .hubertRaw{border-top:1px solid #c9ded9;padding-top:10px}
 .hubertCard .hubertRaw summary{min-height:44px;cursor:pointer;font-weight:700}
 @media(max-width:600px){.hubertCard{padding:12px}.hubertCard #hubertSummary{padding:8px}.hubertCharacter{align-items:flex-start}.hubertCard .tools{display:flex;flex-wrap:wrap}.hubertCard .tools button{flex:1 1 140px}}
+#autoAnalysisBox{max-width:800px;margin:12px auto;border:1px solid #a7c9d8;background:#f4f9fc}
+#autoAnalysisBox h3{margin:0 0 6px}
+#autoAnalysisBox p{margin:0 0 8px;line-height:1.5}
+#autoAnalysisRetry,#hubertRetry{min-height:44px;font-weight:700}
+#hubertCounts{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#hubertCountCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.hubertCountCard{display:flex;flex-direction:column;gap:3px;border:1px solid #c6d9df;border-radius:10px;background:#f8fbfd;padding:10px}
+.hubertCountCard strong{color:#17436d}
+.hubertCountCard span{font-size:1.2rem;font-weight:700;font-variant-numeric:tabular-nums}
+.hubertCharacter{border:1px solid #d6e2e7;border-radius:10px;margin:8px 0;padding:10px;background:#fff}
+.hubertState{font-weight:700}
+#hubertFocus{border:1px solid #e1c8a9;border-radius:10px;background:#fffaf3;padding:10px;margin-top:12px}
+#hubertFocus h4{margin:0 0 6px}
+#hubertFocus p{margin:0 0 10px}
+@media(max-width:380px){#hubertCountCards{grid-template-columns:1fr}.hubertCountCard{flex-direction:row;justify-content:space-between;align-items:center}.hubertCountCard span{font-size:1.1rem}}

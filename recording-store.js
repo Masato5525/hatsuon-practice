@@ -96,6 +96,19 @@ root.RecordingStore={
    done(id);
   };
  }),
+ saveAnalysisIfAbsent:result=>transaction(['recordings','analyses'],'readwrite',(store,done,abort)=>{
+  const recordingId=result.recordingId;
+  store('recordings').getKey(recordingId).onsuccess=e=>{
+   if(e.target.result===undefined){abort(Error('録音が削除されたため保存できません。'));return;}
+   const analyses=store('analyses');
+   analyses.index('recordingId').getKey(recordingId).onsuccess=event=>{
+    if(event.target.result!==undefined){done(event.target.result);return;}
+    const id=crypto.randomUUID();
+    analyses.add({id,recordingId,savedAt:new Date().toISOString(),version:result.formants.version,start:result.start,end:result.end,channel:result.channel,result});
+    done(id);
+   };
+  };
+ }),
  remove:id=>transaction(['recordings','analyses'],'readwrite',store=>{
   store('recordings').delete(id);
   store('analyses').index('recordingId').openKeyCursor(id).onsuccess=e=>{

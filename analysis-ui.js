@@ -3,6 +3,7 @@
 'use strict';const $=id=>document.getElementById(id);
 let record=null,info=null,result=null,worker=null,epoch=0,working=false,specImage=null;
 const status=text=>$('analysisStatus').textContent=text;
+const report=(recordingId,state)=>window.dispatchEvent(new CustomEvent('hatsuon:acoustic',{detail:{recordingId,state}}));
 const dbText=x=>Number.isFinite(x)?x.toFixed(1)+' dBFS':'無音（−∞ dBFS）';
 let automatic=false;
 function quickStatus(text,retry=false){
@@ -22,6 +23,7 @@ function quickActions(){
   quickStatus('録音を保存しました。5音の区間を確認してください。');
   const panel=$('sequencePanel');
   if(panel.hidden)quickStatus('録音を保存しました。5音に分けられません。各音を長めに録音してください。結果は未保存です。');
+  report(record.id,'needs-confirmation');
   (panel.hidden?$('analysisOverview'):panel).scrollIntoView({block:'start'});
  }else saveAutomatic();
 }
@@ -39,13 +41,13 @@ async function open(id,auto=false){if(window.RecordingUI.isBusy())return;cancel(
   for(const id of ['pitchFloor','pitchCeiling'])$(id).value=$(id).defaultValue;
   return run(true,true);
  }
- status('「分析する」を押すと、選んだ表示方法で結果を確認できます。');listSaved(id).catch(()=>{if(record?.id===id)status('保存結果の一覧を取得できません。再分析は可能です。');});}catch(e){if(mine===epoch){working=false;record=null;$('analysisTitle').textContent='音声を開けません';status(e.message);}}finally{if(mine===epoch)controls();}}
+ status('保存済みの分析結果を確認しています…');listSaved(id).then(rows=>{if(record?.id===id&&rows[0])loadSaved(rows[0].id);else if(record?.id===id)status('保存済みの音響分析はありません。必要なら「分析する」を押してください。');}).catch(()=>{if(record?.id===id)status('保存結果の一覧を取得できません。再分析は可能です。');});}catch(e){if(mine===epoch){working=false;record=null;$('analysisTitle').textContent='音声を開けません';status(e.message);report(id,'failed');}}finally{if(mine===epoch)controls();}}
 async function run(full=false,auto=false){if(working||!record||window.RecordingUI.isBusy())return;if(full){$('analysisFrom').value=0;$('analysisTo').value=String(info.duration);}const start=Number($('analysisFrom').value),end=Number($('analysisTo').value),channel=Number($('analysisChannel').value);if(!$('analysisFrom').value||!$('analysisTo').value||!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>info.duration||end<=start){status('開始・終了を音声の範囲内で指定してください（開始 < 終了）。');return;}
  const pitchFloor=Number($('pitchFloor').value),pitchCeiling=Number($('pitchCeiling').value);if(!Number.isFinite(pitchFloor)||!Number.isFinite(pitchCeiling)||pitchFloor<40||pitchFloor>500||pitchCeiling<100||pitchCeiling>1000||pitchCeiling<pitchFloor*2){status('F0範囲は下限40〜500 Hz、上限100〜1000 Hz、上限は下限の2倍以上にしてください。');return;}
  clearResult();working=true;controls();const mine=++epoch;$('analysisProgress').value=0;status('準備中…');
- try{const current=await RecordingStore.get(record.id);if(mine!==epoch)return;if(!current)throw Error('この音声は削除されています。履歴を更新してください。');if(!window.Worker)throw Error('このブラウザでは分析用Workerを利用できません。');worker=new Worker('./analysis-worker.js');worker.onmessage=({data})=>{if(mine!==epoch)return;if(data.type==='progress'){$('analysisProgress').value=data.value;status(`分析中 ${data.value}% — 端末内で処理しています`);}else if(data.type==='result'){result=data.result;worker.terminate();worker=null;working=false;$('analysisProgress').value=100;status('分析完了。発音の正否を判定するものではありません。');automatic=auto;showResult();controls();if(auto)quickActions();}else if(data.type==='error')fail(data.message,mine);};worker.onerror=e=>{e.preventDefault();fail('分析処理を実行できません。ページを開き直すか、短い区間で再試行してください。',mine);};worker.postMessage({blob:current.blob,options:{recordingId:record.id,start,end,channel,pitchFloor,pitchCeiling}});
+ try{const current=await RecordingStore.get(record.id);if(mine!==epoch)return;if(!current)throw Error('この音声は削除されています。履歴を更新してください。');if(!window.Worker)throw Error('このブラウザでは分析用Workerを利用できません。');worker=new Worker('./analysis-worker.js');worker.onmessage=({data})=>{if(mine!==epoch)return;if(data.type==='progress'){$('analysisProgress').value=data.value;status(`分析中 ${data.value}% — 端末内で処理しています`);window.dispatchEvent(new CustomEvent('hatsuon:analysis-progress',{detail:{recordingId:record.id,text:`音響分析中 ${data.value}%`}}));}else if(data.type==='result'){result=data.result;worker.terminate();worker=null;working=false;$('analysisProgress').value=100;status('分析完了。発音の正否を判定するものではありません。');automatic=auto;showResult();controls();if(auto)quickActions();}else if(data.type==='error')fail(data.message,mine);};worker.onerror=e=>{e.preventDefault();fail('分析処理を実行できません。ページを開き直すか、短い区間で再試行してください。',mine);};worker.postMessage({blob:current.blob,options:{recordingId:record.id,start,end,channel,pitchFloor,pitchCeiling}});
  }catch(e){fail(e.message,mine);}}
-function fail(message,mine){if(mine!==epoch)return;worker?.terminate();worker=null;working=false;status(message);controls();}
+function fail(message,mine){if(mine!==epoch)return;worker?.terminate();worker=null;working=false;status(message);if(record?.id)report(record.id,'failed');controls();}
 function showResult(){const r=result;$('analysisResults').hidden=false;$('analysisSeek').max=r.times.length-1;$('analysisSeek').value=0;$('analysisSummary').textContent=`区間の長さ：${r.duration.toFixed(3)} 秒 ／ 区間RMS：${dbText(r.rmsDb)} ／ 最大振幅：${r.peak.toFixed(5)}（0〜1）`;$('analysisWarnings').textContent=r.warnings.join(' ')||'波形・録音レベル・周波数成分を表示しています。母音や発音の正しさを識別した結果ではありません。';$('analysisMethod').textContent=`方式：${r.engineVersion} ／ チャンネル${r.channel+1} ／ Hann窓25 ms・間隔10 ms ／ FFT ${r.parameters.fftSize}点（周波数間隔 ${(r.info.sampleRate/r.parameters.fftSize).toFixed(1)} Hz）。区間末尾の25 ms未満の窓は周波数の信頼性が低くなります。ゼロ詰めで実際の周波数分解能は向上しません。音量は録音の相対レベル（dBFS）で、音圧dB SPLではありません。`;specImage=document.createElement('canvas');specImage.width=r.columns;specImage.height=r.freqBins;const context=specImage.getContext('2d'),pixels=context.createImageData(r.columns,r.freqBins);for(let x=0;x<r.columns;x++)for(let y=0;y<r.freqBins;y++){const value=r.spectrum[x*r.freqBins+y],t=Math.max(0,Math.min(1,(value+100)/100)),p=((r.freqBins-1-y)*r.columns+x)*4;const c=t<.5?[12+30*t,24+250*t,50+200*t]:[27+440*(t-.5),149+150*(t-.5),150-240*(t-.5)];pixels.data.set([...c.map(n=>Math.round(n)),255],p);}context.putImageData(pixels,0,0);showPitch();showFormants();render();SequenceUI.open(record,r,()=>{
  saved=false;
  if(automatic){
@@ -119,6 +121,7 @@ async function listSaved(id){
  select.replaceChildren(new Option('保存した結果（'+rows.length+'件）',''));
  for(const row of rows)select.add(new Option(new Date(row.savedAt).toLocaleString('ja-JP')+' ／ '+row.start.toFixed(2)+'〜'+row.end.toFixed(2)+'秒 ／ ch'+(row.channel+1)+' ／ '+row.version,row.id));
  select.disabled=!rows.length;
+ return rows;
 }
 $('retryResult').onclick=$('saveAnalysis').onclick=saveResult;
 async function saveResult(){
@@ -130,15 +133,15 @@ async function saveResult(){
  saving=true;controls();
  if(automatic)quickStatus('録音を保存しました。分析結果を保存中…');
  try{
-  await RecordingStore.saveAnalysis(current);
+  if(automatic)await RecordingStore.saveAnalysisIfAbsent(current);else await RecordingStore.saveAnalysis(current);
   if(current!==result)return;
   saved=true;if(automatic)quickStatus('録音と分析結果を端末に保存しました。');$('snapshotStatus').textContent='この分析結果を端末に保存しました。';
+  report(current.recordingId,'saved');
   try{await listSaved(current.recordingId);}catch{$('snapshotStatus').textContent+='一覧は履歴から開き直してください。';}
- }catch(e){if(result===current&&automatic)quickStatus('録音は保存済みです。分析結果は未保存です。'+(e.name==='QuotaExceededError'?'空き容量を確認してください。':''),true);if(result===current)$('snapshotStatus').textContent='分析結果を保存できません。'+(e.name==='QuotaExceededError'?'端末の空き容量を確認してください。':e.message);}
+ }catch(e){if(result===current&&automatic)quickStatus('録音は保存済みです。分析結果は未保存です。'+(e.name==='QuotaExceededError'?'空き容量を確認してください。':''),true);if(result===current)$('snapshotStatus').textContent='分析結果を保存できません。'+(e.name==='QuotaExceededError'?'端末の空き容量を確認してください。':e.message);report(current.recordingId,'failed');}
  finally{saving=false;controls();}
 };
-$('loadAnalysis').onclick=async()=>{
- const id=$('savedAnalyses').value;
+async function loadSaved(id){
  if(!id||working||saving||window.RecordingUI.isBusy()){status('保存した結果を選んでください。');return;}
  const mine=++epoch;
  try{
@@ -153,7 +156,8 @@ $('loadAnalysis').onclick=async()=>{
   showResult();controls();status('保存した結果を表示中です。');
   $('snapshotStatus').textContent='保存日時 '+new Date(row.savedAt).toLocaleString('ja-JP');
  }catch(e){if(mine===epoch)status(e.message);}
-};
+}
+$('loadAnalysis').onclick=()=>loadSaved($('savedAnalyses').value);
 function forget(id){
  if(record?.id!==id){VowelMap.forget(id);return;}
  cancel();record=null;info=null;clearResult();$('analysisPanel').hidden=true;window.UIShell?.refreshAnalysis();

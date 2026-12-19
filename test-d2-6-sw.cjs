@@ -12,6 +12,7 @@ const context={
   for(const pathname of paths){const file=path.join(__dirname,pathname==='/'?'index.html':pathname.slice(1));assert(fs.existsSync(file),pathname+' missing');}
   assert(paths.includes('/d2-evaluation-browser.js'));
   assert(paths.includes('/hubert-ui.js'));
+  assert(paths.includes('/auto-analysis.js'));
  }}),keys:async()=>[],delete:async()=>true},
  Request:class{constructor(url){this.url=url}},URL,
 };

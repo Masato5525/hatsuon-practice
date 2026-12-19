@@ -6,6 +6,7 @@ for(const id of ['autoSave','autoAnalyze']){
  try{option.checked=localStorage.getItem(key)!=='off';}catch{}
  option.onchange=()=>{try{localStorage.setItem(key,option.checked?'on':'off');}catch{message('設定はこの画面でのみ有効です。');}};
 }
+el('autoAnalyze').checked=true;el('autoAnalyze').closest('label').hidden=true;
 let state='idle',capture=null,draft=null,draftURL=null,historyURL=null,token=0,raf=0,createdAt,target;
 const busy=()=>analysisLocked||!['idle','preview'].includes(state),format=n=>(n/1024/1024).toFixed(2)+' MB';
 function message(text){el('recordStatus').textContent=text;}
@@ -19,7 +20,7 @@ function controls(){updateCue();el('recordScreen').dataset.state=state;const loc
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 function filename(r){return '発音_'+r.target+'_'+new Date(r.createdAt).toISOString().replace(/[:.]/g,'-')+'.wav';}
 function clearDraft(){el('recordTime').textContent='0.0 秒';draft=null;if(draftURL)URL.revokeObjectURL(draftURL);draftURL=null;el('recordPreview').pause();el('recordPreview').removeAttribute('src');el('recordPreview').load();el('draftInfo').textContent='';el('previewBox').hidden=true;state='idle';controls();}
-function preview(audio,normal=false){normalStop=normal;draft={...audio,id:crypto.randomUUID(),createdAt,target,size:audio.blob.size};draftURL=URL.createObjectURL(audio.blob);el('recordPreview').src=draftURL;el('previewBox').hidden=false;el('draftInfo').textContent=`「${target}」 ${audio.duration.toFixed(2)} 秒 ／ ${audio.sampleRate} Hz ／ ${format(audio.blob.size)} ／ 未保存`;state='preview';controls();message('録音内容を確認し「端末に保存」を押してください。');}
+function preview(audio,normal=false){normalStop=normal;draft={...audio,id:crypto.randomUUID(),createdAt,target,size:audio.blob.size};draftURL=URL.createObjectURL(audio.blob);el('recordPreview').src=draftURL;el('previewBox').hidden=false;el('draftInfo').textContent=`「${target}」 ${audio.duration.toFixed(2)} 秒 ／ ${audio.sampleRate} Hz ／ ${format(audio.blob.size)} ／ 未保存`;state='preview';controls();message('録音内容を確認し「保存して分析する」を押してください。');}
 function errorText(e){return ({NotAllowedError:'マイクが許可されていません。ブラウザ・端末のマイク設定で許可してから再試行してください。',NotFoundError:'マイクが見つかりません。接続を確認してください。',NotReadableError:'マイクを開始できません。他のアプリの使用状況を確認してください。',QuotaExceededError:'保存容量が不足しています。WAVをダウンロードして保管し、不要な履歴を個別に削除してください。',SecurityError:'ブラウザのセキュリティ設定で利用できません。'}[e.name]||e.message||'処理に失敗しました。再試行してください。');}
 function draw(){if(state!=='recording')return;PracticeGuide.paint(target,state,capture.frames/capture.context.sampleRate);const samples=new Float32Array(capture.analyser.fftSize);capture.analyser.getFloatTimeDomainData(samples);const canvas=el('recordWave'),ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);ctx.strokeStyle='#087c78';ctx.lineWidth=2;ctx.beginPath();samples.forEach((n,i)=>{const x=i/(samples.length-1)*canvas.width,y=(1-n)*canvas.height/2;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();el('recordTime').textContent=(capture.frames/capture.context.sampleRate).toFixed(1)+' 秒';if(capture.frames/capture.context.sampleRate>=300){stop('5分に達したため停止しました。');return;}raf=requestAnimationFrame(draw);}
 async function stop(reason){if(state==='permission'||state==='countdown'){token++;state='idle';const old=capture;capture=null;await old?.close();message('録音をキャンセルしました。');controls();return;}if(state!=='recording')return;state='processing';controls();cancelAnimationFrame(raf);if(target==='い')window.LiveUI?.detach();const old=capture;
@@ -36,17 +37,17 @@ el('recordStart').onclick=async()=>{const mine=++token;state='permission';el('re
 el('recordStop').onclick=()=>stop();
 el('recordAgain').onclick=()=>{if(!confirm('未保存の音声を破棄して、録音または取り込みをやり直しますか？'))return;clearDraft();message('準備できました。録音開始またはファイル取り込みを選んでください。');};
 el('audioFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(draft&&!confirm('未保存の音声を破棄して取り込みますか？'))return;clearDraft();state='processing';target=el('recordVowel').value;createdAt=new Date().toISOString();controls();message('音声を端末内でWAVに変換しています…');try{preview(await LocalAudio.importAudio(file));}catch(err){state='idle';message(errorText(err));controls();}};
-async function saveDraft(forceAnalyze=false){
+async function saveDraft(){
  if(!draft||busy())return;
- const id=draft.id,analyze=forceAnalyze||normalStop&&el('autoAnalyze').checked;
+ const id=draft.id;
  state='saving';controls();message('録音を端末に保存しています…');
+ window.AutoAnalysis?.mark(id);
  try{await RecordingStore.save(draft);}
- catch(e){state='preview';message(errorText(e)+' 録音は未保存です。「端末に保存」で再試行できます。');controls();return;}
- clearDraft();message('端末に保存しました。「練習履歴」で確認できます。');
- if(analyze)await window.AnalysisUI.open(id,true);
- refresh();
+ catch(e){window.AutoAnalysis?.unmark(id);state='preview';message(errorText(e)+' 録音は未保存です。保存を再試行できます。');controls();return;}
+ clearDraft();message('端末に保存しました。音響分析と音素分析を始めます。');
+ await refresh();window.AutoAnalysis?.start(id);
 }
-el('recordSave').onclick=()=>saveDraft();el('saveAndAnalyze').onclick=()=>saveDraft(true);
+el('recordSave').hidden=true;el('recordSave').onclick=()=>saveDraft();el('saveAndAnalyze').onclick=()=>saveDraft();
 function startPractice(value){
  if(busy()||draft||!value)return;
  document.querySelector('[data-screen=record]').click();
