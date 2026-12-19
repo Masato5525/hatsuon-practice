@@ -2,8 +2,8 @@
 'use strict';
 const targets=new Set([...window.D2Evaluation.singleTargets,...window.D2Evaluation.sequenceTargets]);
 const card=document.createElement('section');card.className='hubertCard panel';card.id='hubertCard';
-card.innerHTML='<h3>音素の確認</h3><p>録音後、必要なときだけ端末内でモデルを動かします。初回は約63 MBを取得します。文字ごとの認識精度は未検証です。照合結果は発音の正誤を示しません。</p><div class="tools"><button type="button" id="hubertRun">音素を確認</button><button type="button" id="hubertCancel" hidden>中止</button></div><p id="hubertStatus" role="status" aria-live="polite"></p><div id="hubertOutput" hidden><p id="hubertTokens"></p><p id="hubertParts"></p><p id="hubertNote"></p><details><summary>音素ごとの上位候補</summary><div id="hubertCandidates"></div><p>PADは音素がないフレームを表します。数値はモデル内部の出力で、発音の正解率や聞き取り確率ではありません。</p></details></div><p id="hubertCache"></p>';
-document.getElementById('analysisPanel').append(card);
+card.innerHTML='<h3>音素の確認</h3><p>録音後、必要なときだけ端末内でモデルを動かします。初回は約63 MBを取得します。文字ごとの認識精度は未検証です。照合結果は発音の正誤を示しません。</p><div class="tools"><button type="button" id="hubertRun">音素を確認</button><button type="button" id="hubertCancel" hidden>中止</button></div><p id="hubertStatus" role="status" aria-live="polite"></p><div id="hubertOutput" hidden><section id="hubertSummary" aria-label="音素照合の要点"><h4>照合の要点</h4><p id="hubertCounts"></p><div id="hubertCharacters"></div><div id="hubertFocus"></div></section><p id="hubertNote"></p><details class="hubertRaw"><summary>モデルの原データ・音素列・上位候補</summary><p id="hubertTokens"></p><p id="hubertParts"></p><div id="hubertCandidates"></div><p>PADは音素がないフレームを表します。数値はモデル内部の出力で、発音の正解率や聞き取り確率ではありません。</p></details></div><p id="hubertCache"></p>';
+const analysisPanel=document.getElementById('analysisPanel');analysisPanel.append(card);analysisPanel.querySelector('#analysisTitle')?.after(card);
 const attribution=document.createElement('p');attribution.className='muted';
 attribution.innerHTML='モデル：<a href="https://huggingface.co/air-air/japanese-hubert-base-phoneme-ctc-v4-ONNX" target="_blank" rel="noopener">Japanese HuBERT v4 ONNX</a>。<a href="./licenses/MODEL-APACHE-2.0.txt">モデルのライセンス</a>。リンクを開かなくても分析音声は送信されません。';
 card.append(attribution);
@@ -16,12 +16,47 @@ for(const letter of targets){
  if(history&&![...history.options].some(option=>option.value===letter))history.add(new Option(label,letter),history.querySelector('option[value="あーいーうーえーおー"]'));
 }
 function cancel(){serial++;worker?.terminate();worker=null;stop.hidden=true;run.disabled=!selected||!targets.has(selected.target);}
+function displayEvaluation(evaluation){
+ const summary=$('hubertSummary'),counts=$('hubertCounts'),characters=$('hubertCharacters'),focus=$('hubertFocus');
+ characters.replaceChildren();focus.replaceChildren();
+ if(evaluation.status==='unrecognized'){counts.textContent='認識不能。音素を取り出せませんでした。発音の誤りは示しません。';return;}
+ const comparison=evaluation.comparison;
+ if(!comparison?.phonemes){counts.textContent='照合を保留しました。';return;}
+ const phonemes=comparison.phonemes,extras=comparison.extras||[];
+ const part=role=>{const rows=phonemes.filter(x=>x.role===role);return rows.length?`${rows.filter(x=>x.status==='match').length}件一致／対象${rows.length}件（不一致${rows.filter(x=>x.status==='substitution').length}、欠落${rows.filter(x=>x.status==='missing').length}、対応不確定${rows.filter(x=>x.status==='ambiguous').length}）`:'対象なし';};
+ counts.textContent=`子音：${part('consonant')}。母音：${part('vowel')}。${phonemes.some(x=>x.role==='other')?'その他の音素：'+part('other')+'。':''}追加：${extras.filter(x=>x.status==='extra').length}件、追加候補：${extras.filter(x=>x.status==='ambiguous').length}件。これはモデル出力との一致数で、発音の点数ではありません。`;
+ const labels={match:'一致',substitution:'不一致',missing:'欠落',ambiguous:'対応不確定'};
+ const sequence=window.D2Evaluation.sequenceTargets.includes(selected.target);
+ const groups=new Map();for(const row of phonemes){if(!groups.has(row.charIndex))groups.set(row.charIndex,[]);groups.get(row.charIndex).push(row);}
+ for(const group of groups.values()){
+  const line=document.createElement('div');line.className='hubertCharacter';
+  const title=document.createElement('strong');title.textContent='「'+group[0].character+'」';line.append(title);
+  for(const row of group){const label=document.createElement('span');label.className='hubertState state-'+row.status;label.textContent=(row.role==='consonant'?'子音':row.role==='vowel'?'母音':'音素')+' '+row.token+'：'+labels[row.status];line.append(label);}
+  characters.append(line);
+ }
+ if(extras.length){const line=document.createElement('div');line.className='hubertCharacter';const title=document.createElement('strong');title.textContent=sequence?'列全体':'録音全体';line.append(title);for(const row of extras){const label=document.createElement('span');label.className='hubertState state-'+row.status;label.textContent=(row.status==='extra'?'追加':'追加候補')+' '+row.token;line.append(label);}characters.append(line);}
+ const priority={missing:0,substitution:1,ambiguous:2};
+ const issues=phonemes.filter(x=>x.status!=='match').sort((a,b)=>priority[a.status]-priority[b.status]);
+ const heading=document.createElement('h4');heading.textContent='重点確認';focus.append(heading);
+ const note=document.createElement('p');
+ const first=issues[0];
+ if(first)note.textContent=`「${first.character}」の${first.role==='consonant'?'子音':first.role==='vowel'?'母音':'音素'}は${labels[first.status]}です。モデルの結果を手がかりに教材を確認し、必要なら録り直してください。原因や正誤は断定できません。`;
+ else if(extras.length)note.textContent='録音全体に追加音素または追加候補があります。どの文字に対応するかは決められません。';
+ else note.textContent='今回の音素列では重点箇所を特定できません。一致は発音の正しさを示しません。';
+ focus.append(note);
+ const actions=document.createElement('div');actions.className='tools';
+ const lesson=document.createElement('button');lesson.type='button';lesson.textContent=(first?'「'+first.character+'」の':'対象の')+'教材を見る';lesson.onclick=()=>{const letter=first?.character||phonemes[0]?.character;if(letter){choose(letter,false);document.querySelector('[data-screen=learn]').click();}};actions.append(lesson);
+ const retry=document.createElement('button');retry.type='button';retry.textContent=sequence?'連続をもう一度練習':'もう一度練習';retry.onclick=()=>{const target=$('recordVowel');target.value=selected.target;target.dispatchEvent(new Event('change'));document.querySelector('[data-screen=record]').click();};actions.append(retry);
+ if(sequence&&first){const single=document.createElement('button');single.type='button';single.textContent='「'+first.character+'」だけ練習';single.onclick=()=>{const target=$('recordVowel');target.value=first.character;target.dispatchEvent(new Event('change'));document.querySelector('[data-screen=record]').click();};actions.append(single);}
+ focus.append(actions);
+}
 function render(entry){
  $('hubertOutput').hidden=false;
  const tokens=entry.tokens||[];
  $('hubertTokens').textContent=tokens.length?'モデルが出した音素列：'+tokens.join(' '):'モデルが出した音素列：認識不能';
  const evaluation=window.D2Evaluation.evaluateSaved({id:selected.id,target:selected.target},
   {recordingId:selected.id,target:selected.target,status:entry.status,tokens:entry.tokens});
+ displayEvaluation(evaluation);
  const labels={match:'一致',substitution:'不一致',missing:'欠落',ambiguous:'対応不確定'};
  const describe=x=>{
   const role=x.role==='consonant'?'子音':x.role==='vowel'?'母音':'音素';

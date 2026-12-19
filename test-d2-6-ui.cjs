@@ -44,6 +44,9 @@ async function check(tokens,status,parts,note){
  assert.equal(element('hubertParts').textContent,parts);
  assert(element('hubertNote').textContent.includes(note));
  assert.equal(element('hubertTokens').textContent,tokens.length?'モデルが出した音素列：'+tokens.join(' '):'モデルが出した音素列：認識不能');
+ const counts=element('hubertCounts').textContent;
+ if(status==='unrecognized')assert(counts.includes('認識不能'));
+ else{assert(counts.includes('子音：'));assert(counts.includes('母音：'));assert(counts.includes('発音の点数ではありません'));}
 }
 (async()=>{
  await check(['n','a'],'recognized','子音 n：一致 ／ 母音 a：一致','発音の正しさは判定できません');
@@ -59,6 +62,7 @@ async function check(tokens,status,parts,note){
  target='ん';saved={id:'p',recordingId:'r',target,status:'recognized',tokens:['N'],runs:[]};
  context.window.AnalysisUI.open('r');await new Promise(resolve=>setImmediate(resolve));
  assert.equal(element('hubertParts').textContent,'音素 N：一致');
+ assert(element('hubertCounts').textContent.includes('その他の音素：'));
  for(const row of context.D2Evaluation.sequenceTargets){
   target=row;saved=null;context.window.AnalysisUI.open('r');
   await new Promise(resolve=>setImmediate(resolve));

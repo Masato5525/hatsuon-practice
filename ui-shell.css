@@ -1,11 +1,16 @@
-body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow-x:hidden}
 header{padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px}header p,header .quickLinks{display:none}
-.screenNav{position:fixed;z-index:50;inset:auto 0 0;margin:0;max-width:none;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#fff;border-top:1px solid #d9e4e6;box-shadow:0 -3px 16px #182b3917}
+.screenNav{position:fixed;z-index:50;inset:auto 0 0;margin:0;max-width:none;padding:6px max(6px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#fff;border-top:1px solid #d9e4e6;box-shadow:0 -3px 16px #182b3917}
 .screenNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:56px;padding:3px 1px;border:0;border-radius:9px;background:transparent;color:#425965;font-size:12px;line-height:1.3}
 .screenNav button svg{width:22px;height:22px;flex:none}
 .screenNav button.active{background:#e8f5f1;color:#076a45;font-weight:700}
 .screenNav button:focus-visible{outline:3px solid #e99c2c;outline-offset:-3px}
 #homeScreen,#learnScreen,#analysisScreen{max-width:1140px;margin:auto;padding:20px}
+#analysisHistoryDetails{max-width:800px;margin:16px auto}
+#analysisHistoryDetails>summary{font-weight:700;min-height:44px;cursor:pointer}
+#analysisHistoryDetails #historyScreen{padding:0;max-width:none}
+#analysisHistoryDetails #historyScreen>.panel{border:0;box-shadow:none;padding:4px 0}
+#analysisScreen,#recordScreen,#learnScreen{min-width:0}
 #recordScreen,#historyScreen{padding-bottom:20px}
 #learnScreen #lesson{max-width:900px;margin:auto}
 .homeFocus{max-width:760px;margin:0 auto 14px;text-align:center}

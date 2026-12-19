@@ -15,5 +15,8 @@
 #analysisPanel .analysisMore summary{font-weight:700;cursor:pointer;min-height:36px}
 #analysisPanel #analysisActions{margin:18px 0 4px}
 #analysisPanel #analysisActions button{min-height:48px}
-#analysisPanel[data-mode=simple] #analysisDetails{display:none}
+#analysisPanel #analysisDetails{max-width:100%}
+#analysisPanel canvas,#analysisPanel svg{max-width:100%;height:auto}
+#analysisPanel .tools{max-width:100%}
+#analysisPanel .tools>*{min-width:0}
 @media(max-width:600px){#analysisOverview{padding:10px}#analysisPanel #analysisActions{display:grid;grid-template-columns:1fr}#analysisPanel #analysisActions button{width:100%}}

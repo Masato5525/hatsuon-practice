@@ -17,12 +17,14 @@ function arrange(){
  for(const [label,value] of points){const box=document.createElement('div');box.className='learnKeyItem';const name=document.createElement('strong');name.textContent=label;const text=document.createElement('span');text.textContent=value;box.append(name,text);key.append(box);}
  const action=document.createElement('div');action.className='learnAction';
  const button=document.createElement('button');button.type='button';button.textContent='発音練習・録音へ →';
+ const supportMessage=document.createElement('small');supportMessage.hidden=true;supportMessage.textContent='この文字の音素分析はまだ未対応です。基本46文字を選んでください。';
  button.onclick=()=>{
-  if('あいうえお'.includes(selected)){const target=document.getElementById('recordVowel');target.value=selected;target.dispatchEvent(new Event('change'));}
+  const target=document.getElementById('recordVowel');
+  if(![...target.options].some(option=>option.value===selected)){supportMessage.hidden=false;return;}
+  target.value=selected;target.dispatchEvent(new Event('change'));
   document.querySelector('[data-screen=record]').click();
  };
- action.append(button);
- if(!'あいうえお'.includes(selected)){const note=document.createElement('small');note.textContent='録音できる対象は現在、母音5音です。';action.append(note);}
+ action.append(button,supportMessage);
  const more=document.createElement('details');more.className='learnMore';more.innerHTML='<summary>詳しい発音の説明と練習手順</summary>';
  more.append(lesson.querySelector('.rowPicker'),explanation,lesson.querySelector('.practice'));
  const children=[...lesson.children];const first=children.findIndex(el=>el.tagName==='H3'&&el.textContent.includes('練習記録'));

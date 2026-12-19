@@ -28,7 +28,7 @@ results.append(actions);
 let current=null;
 $('analysisRepeat').onclick=()=>{if(current)RecordingUI.startPractice(current.target);};
 $('analysisLearn').onclick=()=>{if(!current)return;const letter=data.some(item=>item.ch===current.target)?current.target:'あ';choose(letter,false);document.querySelector('[data-screen=learn]').click();};
-$('analysisHistory').onclick=()=>document.querySelector('[data-screen=history]').click();
+$('analysisHistory').onclick=()=>window.UIShell?.showHistory();
 function update(item,result){
  current=item;
  $('overviewTarget').textContent='「'+item.target+'」';

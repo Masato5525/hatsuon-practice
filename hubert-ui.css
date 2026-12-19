@@ -2,3 +2,17 @@
 .hubertCard h3{margin-top:0}.hubertCard p{line-height:1.55}.hubertCard #hubertTokens{font-weight:700;font-size:1.1rem}
 .hubertCard #hubertParts{white-space:pre-line}
 .hubertCard button{min-height:44px}.hubertCard details{margin-top:.7rem}.hubertCard #hubertCandidates p{border-bottom:1px solid #d6e4df;padding:.35rem 0}
+.hubertCard{max-width:100%;overflow-wrap:anywhere}
+.hubertCard #hubertSummary{padding:10px;border-radius:10px;background:white;border:1px solid #c9ded9}
+.hubertCard #hubertSummary h4{margin:4px 0 8px}
+.hubertCard #hubertCounts{font-weight:600}
+.hubertCharacter{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 0;border-top:1px solid #e0eae7}
+.hubertCharacter strong{min-width:2.5em;font-size:1.15rem}
+.hubertState{display:inline-block;padding:3px 8px;border:1px solid #b9c9c6;border-radius:8px;background:#f4f8f7}
+.hubertState.state-match{border-color:#6baf99;background:#eaf7f1}
+.hubertState.state-substitution{border-color:#c69b57;background:#fff5e7}
+.hubertState.state-missing{border-color:#b77d7d;background:#fff0ef}
+.hubertState.state-ambiguous{border-color:#8b8fa9;background:#f2f2fa}
+.hubertCard .hubertRaw{border-top:1px solid #c9ded9;padding-top:10px}
+.hubertCard .hubertRaw summary{min-height:44px;cursor:pointer;font-weight:700}
+@media(max-width:600px){.hubertCard{padding:12px}.hubertCard #hubertSummary{padding:8px}.hubertCharacter{align-items:flex-start}.hubertCard .tools{display:flex;flex-wrap:wrap}.hubertCard .tools button{flex:1 1 140px}}

@@ -19,4 +19,19 @@
 #recordScreen .recordSettings{margin:14px 0;border:1px solid #d9e4e6;border-radius:10px;padding:10px 12px}
 #recordScreen .recordSettings summary{font-weight:700;cursor:pointer;min-height:36px}
 #recordScreen .recordSettings>*:not(summary){margin-top:10px}
+#recordScreen #kanaSelector{max-width:760px;margin:0 auto 14px}
+#recordScreen .recordPicker{max-width:760px;margin:0 auto 12px;border:1px solid #d9e4e6;border-radius:10px;padding:8px 12px}
+#recordScreen .recordPicker>summary{cursor:pointer;min-height:44px;font-weight:700}
+#recordScreen .recordMode{display:flex;gap:8px;max-width:760px;margin:0 auto 12px}
+#recordScreen .recordMode button{flex:1;min-height:48px}
+#recordScreen .recordMode button.active,#recordScreen .recordSequences button.active{background:#087c78;color:white;border-color:#087c78}
+#recordScreen .recordSequences{max-width:760px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px}
+#recordScreen .recordSequences[hidden]{display:none}
+#recordScreen .recordSequences h2{width:100%;font-size:1.1rem;margin:0}
+#recordScreen .recordSequences button{min-height:44px}
+#recordScreen .recordTargetFallback{margin:8px 0}
+#recordScreen .recordTargetFallback summary{cursor:pointer;min-height:44px}
+#recordScreen .recordTargetFallback select{max-width:100%;min-height:44px}
+#recordScreen[data-state="permission"] .recordMode,#recordScreen[data-state="countdown"] .recordMode,#recordScreen[data-state="recording"] .recordMode,#recordScreen[data-state="processing"] .recordMode,#recordScreen[data-state="permission"] .recordPicker,#recordScreen[data-state="countdown"] .recordPicker,#recordScreen[data-state="recording"] .recordPicker,#recordScreen[data-state="processing"] .recordPicker,#recordScreen[data-state="permission"] .recordSequences,#recordScreen[data-state="countdown"] .recordSequences,#recordScreen[data-state="recording"] .recordSequences,#recordScreen[data-state="processing"] .recordSequences{display:none}
+#recordScreen[data-state="preview"] .recordMode,#recordScreen[data-state="preview"] .recordPicker,#recordScreen[data-state="preview"] .recordSequences,#recordScreen[data-state="saving"] .recordMode,#recordScreen[data-state="saving"] .recordPicker,#recordScreen[data-state="saving"] .recordSequences{display:none}
 @media(max-width:420px){#recordScreen #capturePanel #livePanel.is-shared #livePlot{max-width:215px}#recordScreen #capturePanel #livePanel.is-shared #liveAdvice{height:5.5em}}
