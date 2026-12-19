@@ -45,7 +45,7 @@ async function process(id){
 }
 async function runQueue(){
  if(running)return running;
- running=(async()=>{for(const id of read()){activeId=id;try{const outcome=await process(id);if(outcome!=='done')break;}catch(error){show('分析を再開できませんでした：'+error.message+'。録音は保存されています。',true);break;}}})();
+ running=(async()=>{const seen=new Set();let incomplete=0;while(true){const id=read().find(value=>!seen.has(value));if(!id)break;seen.add(id);activeId=id;try{const outcome=await process(id);if(outcome!=='done')incomplete++;}catch(error){show('分析を再開できませんでした：'+error.message+'。録音は保存されています。',true);incomplete++;}}if(incomplete&&read().length)show('未完了の分析が'+read().length+'件あります。録音は保存済みです。詳細を確認して再試行できます。',true);})();
  try{await running;}finally{running=null;activeId=null;}
 }
 retry.onclick=()=>runQueue();

@@ -23,7 +23,7 @@ function setup({audio=false,phoneme=false,fail=false,pending=[]}={}){
   PhonemeStore:{forRecording:async()=>state.phoneme?[{id:'p'}]:[]},
   queueMicrotask,setTimeout,clearTimeout,console};
  vm.runInNewContext(source,context);
- return {state,storage,ui:context.window.AutoAnalysis};
+ return {state,storage,ui:context.window.AutoAnalysis,win};
 }
 (async()=>{
  const reused=setup({audio:true,phoneme:true});await reused.ui.start('r');
@@ -39,5 +39,10 @@ function setup({audio=false,phoneme=false,fail=false,pending=[]}={}){
  const resumed=setup({audio:true,pending:['r']});await tick();await tick();
  assert.equal(resumed.state.recognized,1);
  assert.equal(resumed.storage.get('hatsuon.autoAnalysis.pending.v1'),'[]');
+ const during=setup();let added=false;
+ during.win.HubertUI.ensure=async()=>{during.state.recognized++;if(!added){added=true;during.ui.mark('s');}during.state.phoneme=true;return 'saved'};
+ await during.ui.start('r');
+ assert.equal(during.storage.get('hatsuon.autoAnalysis.pending.v1'),'[]','a recording queued during analysis must also run');
+ assert.equal(during.state.opened,2);
  console.log('Automatic analysis queue: reuse, save, failure and resume passed');
 })().catch(error=>{console.error(error);process.exitCode=1});
