@@ -5,7 +5,7 @@ const vm=require('node:vm');
 const html=fs.readFileSync(__dirname+'/index.html','utf8');
 const source=fs.readFileSync(__dirname+'/ui-record.js','utf8');
 const guide=html.indexOf('<script src="./practice-guide.js?v=29">');
-const recorder=html.indexOf('<script src="./ui-record.js?v=single-46-1">');
+const recorder=html.search(/<script src="\.\/ui-record\.js\?v=[^"]+">/);
 assert(guide>=0&&guide<recorder,'発音ガイドを練習画面より先に読み込む');
 const data=JSON.parse(html.match(/const data=(\[.*?\]);const sources=/s)[1]);
 const options=[...'あいうえお'].map(value=>({value}));

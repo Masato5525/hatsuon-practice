@@ -43,14 +43,14 @@ const fileBox=file.parentElement,fileHelp=fileBox.nextElementSibling;
 const introductions=[...panel.querySelectorAll(':scope > p')].filter(p=>p!==shortIntro).slice(0,2);
 settings.append(...introductions,options,fileLabel,fileBox,fileHelp);panel.querySelector('hr')?.remove();panel.append(settings);
 function update(){
- const value=target.value,item=data.find(row=>row.ch===value),vowel=value==='い',sequence=PracticeGuide.sequenceLetters(value);
+ const value=target.value,item=data.find(row=>row.ch===value),vowel='あいうえお'.includes(value)&&value.length===1,sequence=PracticeGuide.sequenceLetters(value);
  const continuous=!!sequence;picker.hidden=continuous;sequences.hidden=!continuous;
  for(const button of mode.querySelectorAll('button')){const active=(button.dataset.recordMode==='sequence')===continuous;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
  for(const button of sequences.querySelectorAll('button'))button.classList.toggle('active',button.dataset.target===value);
  $('recordTargetTitle').textContent=sequence?'連続「'+sequence.join('・')+'」を発音':'「'+value+'」を発音';
  $('recordTip').textContent=sequence?sequence.map(letter=>letter+'ー').join(' → ')+'の順に、全体を15秒以内で発音します。':vowel?'「いー」と伸ばし、唇を軽く横へ。':item?item.act.split('。')[0]+'。':'発音する文字を確認してください。';
  screen.classList.toggle('recordI',vowel);
- live.hidden=!vowel;$('recordWave').hidden=vowel;
+ live.hidden=!vowel&&!screen.classList.contains('realtimeMode');$('recordWave').hidden=vowel;
 }
 mode.addEventListener('click',event=>{const button=event.target.closest('button[data-record-mode]');if(!button||target.disabled)return;const value=button.dataset.recordMode==='sequence'?'あいうえお':(data.some(row=>row.ch===selected)&&[...target.options].some(option=>option.value===selected)?selected:'あ');target.value=value;target.dispatchEvent(new Event('change'));});
 selector.addEventListener('click',event=>{if(!event.target.closest('#grid button'))return;queueMicrotask(()=>{const ok=[...target.options].some(option=>option.value===selected);unavailable.hidden=ok;unavailable.textContent=ok?'':'「'+selected+'」の音素分析は未対応です。基本46文字から選んでください。';if(ok&&!target.disabled)picker.open=false;});});

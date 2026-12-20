@@ -1,0 +1,12 @@
+.practiceTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:760px;margin:0 auto 12px}
+.practiceTabs button{min-height:52px;font-weight:700;padding:8px 5px}
+.practiceTabs button.active{background:#087c78;border-color:#087c78;color:#fff}
+#practiceModeStatus{max-width:760px;margin:0 auto 8px;color:#8a1b32;font-weight:700}
+#realtimeView #livePanel{max-width:760px;margin:0 auto}
+#realtimeView #livePlot{max-width:600px}
+.liveTargets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:10px 0}
+.liveTargets button{font-size:22px;font-weight:700;min-height:48px;padding:5px}
+.liveTargets button.active{background:#087c78;color:white;border-color:#087c78}
+#livePrompt{font-weight:700;font-size:1.15rem;margin:4px 0 9px}
+#livePanel.is-shared .liveTargets{display:none}
+@media(max-width:420px){#realtimeView #livePlot{max-width:330px}.practiceTabs button{font-size:.95rem}}
