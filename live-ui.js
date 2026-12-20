@@ -49,6 +49,7 @@ $('livePast').onchange=async()=>{
  }catch{$('livePastStatus').textContent='過去の録音を読み込めませんでした。';}
 };
 const stability=LiveStability.create();
+const candidateTracker=LiveStability.createCandidate(VowelCompare.compare);
 const representative=document.createElementNS(svgNS,'circle');
 representative.dataset.representative='true';representative.setAttribute('r',9);representative.hidden=true;representative.style.display='none';svg.append(representative);
 const current=document.createElementNS(svgNS,'circle');
@@ -56,20 +57,22 @@ current.dataset.current='true';current.setAttribute('r',10);current.hidden=true;
 let stream=null,context=null,source=null,analyser=null,worker=null,timer=null,pending=false,serial=0,started=false,sentAt=0,lastPoint=null,sharedSession=null;
 const status=text=>$('liveStatus').textContent=text;
 const readout=document.createElement('div');readout.id='liveReadout';readout.setAttribute('aria-label','母音位置の測定値');
-readout.innerHTML='<div><span>F1</span><strong id="liveF1">—</strong></div><div><span>F2</span><strong id="liveF2">—</strong></div><div><span>位置</span><strong id="livePointState">未測定</strong></div><div><span>測定状態</span><strong id="liveMeasureState">停止中</strong></div>';
+readout.innerHTML='<div><span>F1</span><strong id="liveF1">—</strong></div><div><span>F2</span><strong id="liveF2">—</strong></div><div><span>位置</span><strong id="livePointState">未測定</strong></div><div><span>測定状態</span><strong id="liveMeasureState">停止中</strong></div><div><span>母音候補</span><strong id="liveCandidateState">未確認</strong></div>';
 $('livePlot').after(readout);
 const reasonText={input:'入力を確認できません',quiet:'声量が小さいため測定できません',clipped:'音が大きすぎて測定できません',periodicity:'声の周期を確認できません',formant:'F1・F2を特定できません',highPitch:'声の高さに対してF1が不確かです'};
 function setReadout(point,state,reason=''){$('liveF1').textContent=point?Math.round(point.f1)+' Hz':'—';$('liveF2').textContent=point?Math.round(point.f2)+' Hz':'—';$('livePointState').textContent=point?state:'未測定';$('liveMeasureState').textContent=reason||state;readout.dataset.state=state;}
 function selectTarget(value){
  if(!Object.hasOwn(tones,value)||target===value&&targetEpoch)return;
- target=value;targetEpoch++;stability.reset();lastPoint=null;current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';setReadout(null,'未測定',started?'測定待ち':'停止中');
+ target=value;targetEpoch++;stability.reset();candidateTracker.reset();lastPoint=null;current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';setReadout(null,'未測定',started?'測定待ち':'停止中');$('liveCandidateState').textContent='未確認';
  $('liveHeading').textContent='「'+value+'」のリアルタイム練習';$('livePrompt').textContent='「'+value+'ー」とゆっくり発音してください。';$('liveAdvice').textContent=LiveFeedback.describe(null,value);drawRange();
  for(const button of targetGroup.children){const active=button.dataset.vowel===value;button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
  status(started?'マイク使用中。新しい母音の位置を測定します。':'停止中。開始ボタンでマイクを使います。');
  pastRequest++;pastLayer.replaceChildren();if($('livePast').checked)$('livePast').onchange();else $('livePastStatus').textContent='過去の点は非表示です。';
 }
 function dot(point,reason){
- point=stability.update(point,performance.now());drawTrail();$('liveAdvice').textContent=LiveFeedback.describe(point,target);
+ const time=performance.now(),candidate=candidateTracker.update(point,time);
+ point=stability.update(point,time);drawTrail();$('liveAdvice').textContent=LiveFeedback.describeCandidate(candidate,target);
+ $('liveCandidateState').textContent=candidate.state==='stable'?'参考候補「'+candidate.name+'」':candidate.state==='warming'?'確認中':candidate.state==='ambiguous'?'絞れません':'未確認';
  if(!point){
   current.dataset.held=lastPoint?'true':'false';
   const why=reasonText[reason]||'測定できません';
@@ -93,7 +96,7 @@ async function stop(message='停止しました。マイクを解放しました
  source?.disconnect();source=null;analyser?.disconnect();analyser=null;
  const old=context;context=null;
  if(old)await old.close().catch(()=>{});
- trail.style.display='none';if(lastPoint)current.dataset.held='true';setReadout(lastPoint,lastPoint?'最後の測定':'未測定','停止中');
+ trail.style.display='none';if(lastPoint)current.dataset.held='true';setReadout(lastPoint,lastPoint?'最後の測定':'未測定','停止中');$('liveCandidateState').textContent='停止中（'+$('liveCandidateState').textContent+'）';
  const final=stability.finish();
  if(final){const [x,y]=coords(final.f1,final.f2);representative.setAttribute('cx',x);representative.setAttribute('cy',y);representative.hidden=false;representative.style.display='';$('liveFinal').textContent='直近10秒の代表位置　F1 '+Math.round(final.f1)+' Hz、F2 '+Math.round(final.f2)+' Hz（'+final.frames+'回の測定、参考値）';}
  else $('liveFinal').textContent='代表位置を出すには、測定できる声をもう少し続けてください。';
@@ -102,9 +105,9 @@ async function stop(message='停止しました。マイクを解放しました
 }
 function startShared(session){
  if(started||!session?.analyser||!session?.context||!window.Worker)return false;
- let sharedWorker;try{sharedWorker=new Worker('./live-worker.js?v=23');}catch{status('録音中のリアルタイム表示は利用できません。録音は続けられます。');return false;}
+ let sharedWorker;try{sharedWorker=new Worker('./live-worker.js?v=r5-1');}catch{status('録音中のリアルタイム表示は利用できません。録音は続けられます。');return false;}
  sharedSession=session;started=true;$('livePanel').hidden=false;const mine=++serial;pending=false;stability.reset();lastPoint=null;
- current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';setReadout(null,'未測定','測定待ち');
+ current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';setReadout(null,'未測定','測定待ち');candidateTracker.reset();$('liveCandidateState').textContent='未確認';
  representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';$('liveAdvice').textContent=LiveFeedback.describe(null,target);
  $('livePanel').classList.add('is-live','is-shared');$('liveStart').disabled=true;$('liveStop').disabled=true;
  worker=sharedWorker;
@@ -117,7 +120,7 @@ function startShared(session){
 function stopShared(message='録音を停止しました。最後の測定位置を表示しています。'){
  if(!sharedSession)return;
  serial++;started=false;pending=false;sharedSession=null;if(timer){clearInterval(timer);timer=null;}worker?.terminate();worker=null;
- trail.style.display='none';if(lastPoint)current.dataset.held='true';setReadout(lastPoint,lastPoint?'最後の測定':'未測定','停止中');
+ trail.style.display='none';if(lastPoint)current.dataset.held='true';setReadout(lastPoint,lastPoint?'最後の測定':'未測定','停止中');$('liveCandidateState').textContent='停止中（'+$('liveCandidateState').textContent+'）';
  const final=stability.finish();
  if(final){const [x,y]=coords(final.f1,final.f2);representative.setAttribute('cx',x);representative.setAttribute('cy',y);representative.hidden=false;representative.style.display='';$('liveFinal').textContent='直近10秒の代表位置　F1 '+Math.round(final.f1)+' Hz、F2 '+Math.round(final.f2)+' Hz（'+final.frames+'回の測定、参考値）';}
  else $('liveFinal').textContent='代表位置を出すには、測定できる声をもう少し続けてください。';
@@ -125,7 +128,7 @@ function stopShared(message='録音を停止しました。最後の測定位置
 }
 async function start(){
  if(started||RecordingUI.isBusy())return;
- started=true;const mine=++serial;stability.reset();lastPoint=null;current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';$('liveAdvice').textContent=LiveFeedback.describe(null,target);representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';setReadout(null,'未測定','マイク準備中');
+ started=true;const mine=++serial;stability.reset();candidateTracker.reset();lastPoint=null;current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';$('liveAdvice').textContent=LiveFeedback.describe(null,target);representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';setReadout(null,'未測定','マイク準備中');$('liveCandidateState').textContent='未確認';
  $('livePanel').classList.add('is-live');$('liveStart').disabled=true;$('liveStop').disabled=false;
  RecordingUI.setAnalysisBusy(true);status('マイクの利用許可を確認しています…');
  try{
@@ -138,7 +141,7 @@ async function start(){
   stream.getTracks().forEach(track=>track.onended=()=>stop('マイクが切断されました。'));
   source=context.createMediaStreamSource(stream);analyser=context.createAnalyser();analyser.fftSize=4096;
   source.connect(analyser);
-  worker=new Worker('./live-worker.js?v=23');
+  worker=new Worker('./live-worker.js?v=r5-1');
   worker.onmessage=({data})=>{if(mine!==serial)return;pending=false;if(pendingEpoch!==targetEpoch)return;$('liveStatus').dataset.processingMs=String(Math.round(performance.now()-sentAt));if(data.error){dot(null);status('分析できませんでした。'+data.error);}else dot(data.point,data.reason);};
   worker.onerror=()=>stop('分析処理を開始できませんでした。マイクを解放しました。');
   const buffer=new Float32Array(analyser.fftSize);

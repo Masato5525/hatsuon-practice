@@ -21,5 +21,19 @@ function create(){
   reset(){smooth=null;frames=[];trail=[];last=0;}
  };
 }
-root.LiveStability={create};
+function createCandidate(compare){
+ let name=null,count=0,last=0;
+ return {
+  update(point,time){
+   if(!point){name=null;count=0;return {state:'unmeasured',name:null};}
+   const result=compare({...point,flags:[]});
+   const found=result.match(/^響きが近い候補は「([あいうえお])」です。$/)?.[1];
+   if(!found){name=null;count=0;return {state:'ambiguous',name:null};}
+   count=found===name&&time-last<=180?count+1:1;name=found;last=time;
+   return count>=3?{state:'stable',name}:{state:'warming',name:null};
+  },
+  reset(){name=null;count=0;last=0;}
+ };
+}
+root.LiveStability={create,createCandidate};
 })(globalThis);
