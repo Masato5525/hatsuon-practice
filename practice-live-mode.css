@@ -9,4 +9,5 @@
 .liveTargets button.active{background:#087c78;color:white;border-color:#087c78}
 #livePrompt{font-weight:700;font-size:1.15rem;margin:4px 0 9px}
 #livePanel.is-shared .liveTargets{display:none}
+#guidedView #livePanel .liveTargets,#guidedView #livePanel .liveIntro,#guidedView #livePanel .tools{display:none}
 @media(max-width:420px){#realtimeView #livePlot{max-width:330px}.practiceTabs button{font-size:.95rem}}

@@ -95,7 +95,7 @@ async function stop(message='停止しました。マイクを解放しました
 function startShared(session){
  if(started||!session?.analyser||!session?.context||!window.Worker)return false;
  let sharedWorker;try{sharedWorker=new Worker('./live-worker.js?v=23');}catch{status('録音中のリアルタイム表示は利用できません。録音は続けられます。');return false;}
- sharedSession=session;started=true;const mine=++serial;pending=false;stability.reset();lastPoint=null;
+ sharedSession=session;started=true;$('livePanel').hidden=false;const mine=++serial;pending=false;stability.reset();lastPoint=null;
  current.hidden=true;current.style.display='none';current.dataset.held='false';trail.style.display='none';
  representative.hidden=true;representative.style.display='none';$('liveFinal').textContent='';$('liveAdvice').textContent=LiveFeedback.describe(null,target);
  $('livePanel').classList.add('is-live','is-shared');$('liveStart').disabled=true;$('liveStop').disabled=true;

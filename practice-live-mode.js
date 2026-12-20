@@ -15,7 +15,7 @@ function show(mode){
  screen.classList.toggle('realtimeMode',liveMode);
  guided.hidden=liveMode;realtime.hidden=!liveMode;
  if(liveMode){realtime.append(live);live.hidden=false;const value=$('recordVowel').value;if('あいうえお'.includes(value)&&value.length===1)window.LiveUI?.selectTarget(value);}
- else{$('recButtons').after(live);const value=$('recordVowel').value;live.hidden=!(value.length===1&&'あいうえお'.includes(value));}
+ else{$('recButtons').after(live);live.hidden=true;}
  for(const [id,active] of [['guidedTab',!liveMode],['realtimeTab',liveMode]]){const button=$(id);button.classList.toggle('active',active);button.setAttribute('aria-pressed',String(active));}
  return true;
 }
