@@ -3,7 +3,7 @@
 const targets=new Set([...window.D2Evaluation.singleTargets,...window.D2Evaluation.sequenceTargets]);
 const card=document.createElement('section');card.className='hubertCard panel';card.id='hubertCard';
 card.innerHTML='<h3>音素の確認</h3><p>録音後、必要なときだけ端末内でモデルを動かします。初回は約63 MBを取得します。文字ごとの認識精度は未検証です。照合結果は発音の正誤を示しません。</p><div class="tools"><button type="button" id="hubertRun">音素を確認</button><button type="button" id="hubertCancel" hidden>中止</button></div><p id="hubertStatus" role="status" aria-live="polite"></p><div id="hubertOutput" hidden><section id="hubertSummary" aria-label="音素照合の要点"><h4>照合の要点</h4><p id="hubertCounts"></p><div id="hubertCharacters"></div><div id="hubertFocus"></div></section><p id="hubertNote"></p><details class="hubertRaw"><summary>モデルの原データ・音素列・上位候補</summary><p id="hubertTokens"></p><p id="hubertParts"></p><div id="hubertCandidates"></div><p>PADは音素がないフレームを表します。数値はモデル内部の出力で、発音の正解率や聞き取り確率ではありません。</p></details></div><p id="hubertCache"></p>';
-const countCards=document.createElement('div');countCards.id='hubertCountCards';document.getElementById('hubertCounts').after?.(countCards);
+const countCards=document.createElement('div');countCards.id='hubertCountCards';card.querySelector('#hubertCounts').after(countCards);
 const analysisPanel=document.getElementById('analysisPanel');analysisPanel.append(card);analysisPanel.querySelector('#analysisTitle')?.after(card);
 const introduction=card.querySelector('p');
 if(introduction){const detail=document.createElement('details');detail.className='hubertRaw';detail.innerHTML='<summary>音素分析について</summary>';const longText=document.createElement('p');longText.textContent=introduction.textContent;detail.append(longText);introduction.textContent='モデルが認識した音素を確認します。発音の正誤は判定しません。';introduction.after(detail);}
