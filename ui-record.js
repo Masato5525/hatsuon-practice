@@ -5,6 +5,15 @@ const $=id=>document.getElementById(id),screen=$('recordScreen'),panel=$('record
 $('recordHeading').textContent='発音練習・録音';
 const shortIntro=document.createElement('p');shortIntro.className='recordIntro';shortIntro.textContent='声とグラフを見ながら録音します。';panel.querySelector('#recordHeading').after(shortIntro);
 const target=$('recordVowel'),targetBox=document.createElement('div');targetBox.className='recordTarget';
+// Recording targets must be ready before the optional HuBERT UI initializes.
+const legacy=target.querySelector('option[value="あーいーうーえーおー"]');
+for(const {ch} of data.slice(0,46)){
+ if(![...target.options].some(option=>option.value===ch))target.add(new Option(ch,ch),legacy);
+}
+const sequenceTargets=['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','やゆよ','らりるれろ','わをん'];
+for(const value of sequenceTargets){
+ if(![...target.options].some(option=>option.value===value))target.add(new Option('連続（'+value+'）',value));
+}
 targetBox.innerHTML='<strong id="recordTargetTitle"></strong><p id="recordTip"></p>';
 target.after(targetBox);
 const selector=$('kanaSelector'),mode=document.createElement('div');mode.className='recordMode';mode.setAttribute('role','group');mode.setAttribute('aria-label','練習の種類');
@@ -14,7 +23,7 @@ const picker=document.createElement('details');picker.className='recordPicker';p
 selector.before(picker);picker.append(selector);
 const sequences=document.createElement('div');sequences.id='recordSequences';sequences.className='recordSequences';sequences.hidden=true;
 sequences.innerHTML='<h2>続けて発音する行を選ぶ</h2>';
-for(const value of ['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','やゆよ','らりるれろ','わをん']){
+for(const value of sequenceTargets){
  const button=document.createElement('button');button.type='button';button.textContent=value;button.dataset.target=value;
  button.onclick=()=>{if(target.disabled)return;target.value=value;target.dispatchEvent(new Event('change'));};sequences.append(button);
 }
