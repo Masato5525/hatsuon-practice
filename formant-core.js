@@ -197,12 +197,13 @@ async function scan(blob,r,target,candidates,progress,confirm=false){
  }
  return {tracks,states};
 }
-function liveFrame(pcm,rate){
- if(!pcm?.length||rate<12000)return null;
+function liveFrameResult(pcm,rate){
+ if(!pcm?.length||rate<12000)return {point:null,reason:'input'};
  const n=pcm.length;
  let energy=0,peak=0;
  for(const v of pcm){energy+=v*v;peak=Math.max(peak,Math.abs(v));}
- if(Math.sqrt(energy/n)<.015||peak>=.99)return null;
+ if(Math.sqrt(energy/n)<.015)return {point:null,reason:'quiet'};
+ if(peak>=.99)return {point:null,reason:'clipped'};
  const minLag=Math.floor(rate/500),maxLag=Math.min(Math.floor(rate/70),n>>1);
  let best=0,bestLag=0;
  for(let lag=minLag;lag<=maxLag;lag++){
@@ -211,7 +212,7 @@ function liveFrame(pcm,rate){
   const score=dot/Math.sqrt(a*b||1);
   if(score>best){best=score;bestLag=lag;}
  }
- if(best<.65||!bestLag)return null;
+ if(best<.65||!bestLag)return {point:null,reason:'periodicity',strength:best};
  const f0=rate/bestLag,target=Math.min(rate,10000),length=Math.round(target*.05),step=rate/target;
  const x=new Float64Array(length),pre=Math.exp(-2*Math.PI*50/target);
  const radius=Math.ceil(12*step),cut=.5/step,kernels=new Map();
@@ -230,7 +231,7 @@ function liveFrame(pcm,rate){
  for(let j=-1;j<length;j++){
   const pos=(n-radius-1)-(length-1-j)*step,i=Math.floor(pos);
   const weights=kernel(Math.round((pos-i)*1024));
-  if(i-radius<0||i+radius>=n)return null;
+  if(i-radius<0||i+radius>=n)return {point:null,reason:'input'};
   let y=0;for(let k=0;k<weights.length;k++)y+=weights[k]*pcm[i-radius+k];
   if(j>=0)x[j]=(y-pre*prev)*Math.exp(-12*((j-length/2)/(length/2))**2);
   prev=y;
@@ -238,8 +239,10 @@ function liveFrame(pcm,rate){
  const poles=resonances(x,target,order);
  const peaks=poles.map(({hz,width},k)=>width>0&&width<[500,850,1100][k]?hz:NaN);
  const [f1,f2]=peaks;
- if(!Number.isFinite(f1+f2)||f1<150||f1>1300||f2<500||f2>3500||f2-f1<180||f1<2.5*f0&&f0>=220)return null;
- return {f1,f2,f0,strength:best};
+ if(!Number.isFinite(f1+f2)||f1<150||f1>1300||f2<500||f2>3500||f2-f1<180)return {point:null,reason:'formant',strength:best};
+ if(f1<2.5*f0&&f0>=220)return {point:null,reason:'highPitch',strength:best};
+ return {point:{f1,f2,f0,strength:best},reason:null};
 }
-root.FormantAnalysis={analyze,stable,liveFrame,VERSION};
+function liveFrame(pcm,rate){return liveFrameResult(pcm,rate).point;}
+root.FormantAnalysis={analyze,stable,liveFrame,liveFrameResult,VERSION};
 })(globalThis);
