@@ -44,6 +44,7 @@ async function saveDraft(){
  window.AutoAnalysis?.mark(id);
  try{await RecordingStore.save(draft);}
  catch(e){window.AutoAnalysis?.unmark(id);state='preview';message(errorText(e)+' 録音は未保存です。保存を再試行できます。');controls();return;}
+ window.dispatchEvent(new CustomEvent('hatsuon:recording-saved',{detail:{id,target:draft.target}}));
  clearDraft();message('端末に保存しました。音響分析と音素分析を始めます。');
  await refresh();window.AutoAnalysis?.start(id);
 }
