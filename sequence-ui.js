@@ -68,7 +68,8 @@ function update(seq){
 }
 function open(item,r,onChange){
  data=r;record=item;index=0;changed=onChange;editing=false;
- const active=item.target===target;
+ // The ordered five-vowel recording uses the same existing manual boundary check.
+ const active=item.target===target||item.target==='あいうえお';
  $('sequencePanel').hidden=!active;$('vowelMap').hidden=active;
  if(!active){VowelMap.show(item,r);return;}
  if(!r.sequence)r.sequence=build(r);

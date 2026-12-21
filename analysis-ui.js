@@ -19,16 +19,16 @@ function quickActions(){
  $('nextSound').textContent=next?'次は「'+next+'」':'';
  $('repeatSound').onclick=()=>RecordingUI.startPractice(target);
  $('nextSound').onclick=()=>RecordingUI.startPractice(next);
- if(target===SequenceCore.target){
+ if(target===SequenceCore.target||target==='あいうえお'){
   quickStatus('録音を保存しました。5音の区間を確認してください。');
   const panel=$('sequencePanel');
   if(panel.hidden)quickStatus('録音を保存しました。5音に分けられません。各音を長めに録音してください。結果は未保存です。');
   report(record.id,'needs-confirmation');
-  (panel.hidden?$('analysisOverview'):panel).scrollIntoView({block:'start'});
+  ($('analysisFocus')||panel).scrollIntoView({block:'start'});
  }else saveAutomatic();
 }
 function saveAutomatic(){
- $('analysisOverview').scrollIntoView({block:'start'});
+ ($('analysisFocus')||$('analysisOverview')).scrollIntoView({block:'start'});
  saveResult();
 }
 function controls(){
@@ -126,7 +126,7 @@ async function listSaved(id){
 $('retryResult').onclick=$('saveAnalysis').onclick=saveResult;
 async function saveResult(){
  if(!result||saving||saved)return;
- if(record.target===SequenceCore.target&&(SequenceUI.editing()||!result.sequence?.confirmed)){
+ if((record.target===SequenceCore.target||record.target==='あいうえお')&&(SequenceUI.editing()||!result.sequence?.confirmed)){
   $('snapshotStatus').textContent='5音の区間を反映し、確認してから保存してください。';return;
  }
  const current=result;

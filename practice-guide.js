@@ -80,7 +80,7 @@ function practice(item,r){
  actions.append(again);
 }
 function summary(item,r){
- const sequence=item.target===legacySequence,otherSequence=!!sequenceLetters(item.target)&&!sequence;
+ const sequence=item.target===legacySequence||item.target==='あいうえお',otherSequence=!!sequenceLetters(item.target)&&!sequence;
  const intro=$('simpleIntro'),list=$('simpleSounds'),hint=$('shortHint');
  const details=[];
  hint.hidden=true;hint.textContent='';

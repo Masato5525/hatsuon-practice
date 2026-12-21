@@ -120,7 +120,7 @@ async function select(id){
   if(!targets.has(record.target)){$('hubertStatus').textContent='音素の確認は基本46文字の単音と指定の連続発音に対応します。';return;}
   $('hubertStatus').textContent='「'+record.target+'」の保存音声を確認できます。';run.disabled=false;
   const [saved]=await PhonemeStore.forRecording(id);if(mine!==serial)return;
-  if(saved){render(saved);$('hubertStatus').textContent='保存済みの音素結果を表示しています。';}
+  if(saved){render(saved);$('hubertStatus').textContent='保存済みの音素結果を表示しています。';window.dispatchEvent(new CustomEvent('hatsuon:phoneme',{detail:{recordingId:id,state:'saved'}}));}
   cacheStatus();
  }catch(e){if(mine===serial)$('hubertStatus').textContent='録音を開けません：'+e.message;}
 }
@@ -154,9 +154,9 @@ async function analyze({automatic=false}={}){
   entry.evaluation=window.D2Evaluation.evaluateSaved({id,target:record.target},entry);entry.evaluationVersion='d2-v1';
   render(entry);$('hubertStatus').textContent='照合結果を端末に保存しています…';
   if(automatic){await PhonemeStore.saveIfAbsent(entry);const [stored]=await PhonemeStore.forRecording(id);if(stored&&mine===serial)render(stored);}else await PhonemeStore.save(entry);
-  if(mine===serial)$('hubertStatus').textContent='音素分析・照合結果を保存しました。';
+  if(mine===serial){$('hubertStatus').textContent='音素分析・照合結果を保存しました。';window.dispatchEvent(new CustomEvent('hatsuon:phoneme',{detail:{recordingId:id,state:'saved'}}));}
   cacheStatus();return 'saved';
- }catch(e){if(mine===serial){$('hubertStatus').textContent='音素分析に失敗しました：'+e.message;retry.hidden=false;}return 'failed';}
+ }catch(e){if(mine===serial){$('hubertStatus').textContent='音素分析に失敗しました：'+e.message;retry.hidden=false;window.dispatchEvent(new CustomEvent('hatsuon:phoneme',{detail:{recordingId:id,state:'failed'}}));}return 'failed';}
  finally{if(mine===serial){worker?.terminate();worker=null;pendingResolve=null;stop.hidden=true;run.disabled=false;}}
 }
 run.onclick=()=>analyze();

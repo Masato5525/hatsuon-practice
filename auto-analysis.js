@@ -10,7 +10,7 @@ function read(){if(!storageOK)return memory;try{const ids=JSON.parse(localStorag
 function write(ids){memory=[...new Set(ids)];if(!storageOK)return false;try{localStorage.setItem(KEY,JSON.stringify(memory));return true;}catch{storageOK=false;return false;}}
 function mark(id){const durable=write([...read(),id]);if(!durable)show('端末の再開情報を保存できません。ページを閉じる前に分析を完了してください。',true);return durable;}
 function unmark(id){write(read().filter(x=>x!==id));}
-function show(message,canRetry=false){box.hidden=false;status.textContent=message;retry.hidden=!canRetry;}
+function show(message,canRetry=false){box.hidden=false;status.textContent=message;retry.hidden=!canRetry;if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('hatsuon:auto-status',{detail:{recordingId:activeId,text:message,canRetry}}));}
 function waitAcoustic(id){return new Promise(resolve=>{
  let done=false;const finish=state=>{if(done)return;done=true;clearTimeout(timer);window.removeEventListener('hatsuon:acoustic',handler);resolve(state);};
  const handler=event=>{if(event.detail?.recordingId===id)finish(event.detail.state);};
